@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Renamed to **DjVu Lens** with an electronic reading-panel icon in ink blue, cool white, and cyan.
+- Updated visible branding while retaining the extension identifier, settings, and annotation format.
+
 ## 0.2.2
 
 - New name: **DjVu Atlas**, with a professional navy, ivory, and mint book icon.

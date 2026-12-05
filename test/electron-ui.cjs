@@ -76,7 +76,7 @@ const assert = require('node:assert/strict');
     await frame.locator('#commentCancel').click();
     await fs.mkdir(path.join(root, 'artifacts'), { recursive: true });
     await window.screenshot({ path: path.join(root, 'artifacts', `vscode-${process.platform}.png`) });
-    console.log('DjVu Atlas: real VS Code rendering, annotations, offline OCR, persistence, and conflict protection passed.');
+    console.log('DjVu Lens: real VS Code rendering, annotations, offline OCR, persistence, and conflict protection passed.');
   } catch (error) {
     const window = await app.firstWindow();
     await fs.mkdir(path.join(root, 'artifacts'), { recursive: true });
