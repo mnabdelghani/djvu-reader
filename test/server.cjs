@@ -5,6 +5,7 @@ const { viewerHtml } = require('../src/html');
 const root = path.resolve(__dirname, '..');
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1:3177');
+  if (url.pathname === '/favicon.ico') { res.statusCode = 204; return res.end(); }
   if (url.pathname === '/') {
     const filename = path.basename(url.searchParams.get('file') || 'spec.djvu');
     let bytes, error;
