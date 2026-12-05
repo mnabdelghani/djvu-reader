@@ -32,7 +32,7 @@ test('navigation, rotation, zoom, OCR search and state restoration', async ({ pa
   await expect(page.locator('#pageText')).not.toBeEmpty();
   await page.locator('#query').fill('DjVu'); await page.locator('#searchButton').click();
   await expect(page.locator('#results button').first()).toBeVisible({ timeout: 30000 });
-  await page.locator('#cancelSearch').click();
+  await expect(page.locator('#searchStatus')).toContainText('matching pages', { timeout: 30000 });
   await page.reload();
   await expect(page.locator('#status')).toContainText('Page 4 of');
   await expect(page.locator('#zoom')).toHaveValue('width');
