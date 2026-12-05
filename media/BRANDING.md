@@ -1,15 +1,21 @@
-# DjVu Lens branding
+# Jve branding
 
-Name: **DjVu Lens**
+Name: **Jve**
 
 Tagline: **Read. Mark. Revisit.**
 
-Icon: `media/lens-icon.png`, an original electronic reading-panel mark with text bars, a cyan highlight, and a scroll indicator. Generated using the built-in image_gen tool. Transparent corners allow the tile to work on light and dark backgrounds.
+Icon: `media/jve-icon.png`, a bright blue rounded frame around a white panel, a cyan header line, and a stylized blue eye looking toward an electronic screen. Edited from the previous icon using the built-in image_gen tool. Transparent corners work on light and dark backgrounds.
 
-Palette: ink blue `#14253F`, cool white `#F1F6FC`, electric cyan `#43CDEC`.
+Palette: vivid blue `#1672E8`, white, and light cyan.
 
-Use the same icon in the extension listing, viewer header, and documentation. The package name, command IDs, configuration keys, and editor identifier remain unchanged for compatibility with earlier DjVu Reader and DjVu Atlas releases.
+Use the same icon in the extension listing, viewer header, and documentation. Package name, command IDs, configuration keys, and editor identifier stay unchanged for upgrade compatibility.
 
-## Generation prompt
+Name check on December 5, 2026: the Visual Studio Marketplace public gallery search for `Jve`, filtered to Microsoft.VisualStudio.Code, returned two unrelated extensions and no extension with this name. This is a point-in-time search, not a reservation. JVE also appears in unrelated software names, including [JVEsuite](https://github.com/yegork78/JVEsuite).
 
-Use case: logo-brand. Asset type: one finished square app icon for DjVu Lens, a lightweight modern electronic document reader and annotator in VS Code. Create an original digital-interface symbol, not a physical book. A dark ink-blue rounded-square app tile containing one centered upright electronic reading panel: a clean pale cool-white rounded rectangle, three broad dark-blue horizontal text bars with varied lengths, the middle bar backed by a vivid cyan highlight, and a slim cyan vertical scroll indicator near the inside right edge. Make the reading panel feel like a crisp screen viewport rather than paper or hardware: no folded corner, no pages turning, no spine, no bookmark ribbon, no physical book, no camera lens, no magnifying glass, no device buttons. Strong geometric silhouette, confident thick shapes, optically balanced generous spacing, highly readable as a tiny 24-pixel icon. Flat clean professional software brand mark. Palette dark ink blue #14253F, cool white #F1F6FC, electric cyan #43CDEC. Straight-on, no perspective, no gradients, no texture, no shadows, no shiny 3D, no decorative sparkles, no letters, no words, no watermark. The rounded-square tile fills about 94 percent of the image; the electronic page panel fills about 60 percent of the tile width and 74 percent of its height. Transparent background only outside the tile. Return one square production-quality PNG icon, not a sheet or mockup.
+## Edit prompt
+
+Use case: precise-object-edit.
+Asset type: finished app icon for Jve, a modern electronic DjVu reader.
+Input image: edit target, the attached rounded-square digital-page icon. Preserve the rounded-square silhouette, centered white rounded rectangular interior, clean thick geometric style, and transparent corners.
+Requested changes: Change the entire encircling outer frame from dark navy to a clear vivid medium blue (#1672E8), unmistakably blue rather than navy. Move the horizontal light-blue/cyan line to the TOP of the white interior, with generous white space below it. Remove the old dark text bars. In the white space BELOW the cyan line, draw a simple stylized caricature of a single BLUE EYE looking at a small electronic screen in front of it. The eye should be the dominant simple symbol: rounded almond-shaped medium-blue outline, blue iris and pupil shifted toward the screen on its right. Put a small upright blue-outlined screen to the right of the eye, facing the eye; its interior is white with one short cyan line. Make the gaze direction readable, without arrows, rays, facial features, or a whole person. Integrate this eye-and-screen motif harmoniously into the existing white panel. Remove the original tall cyan scrollbar so the screen has room.
+Style: professional minimal flat software logo, bold clean silhouettes readable at 32 pixels, consistent rounded strokes, balanced spacing. White, vivid medium blue, and light cyan palette. No navy, black, gradients, texture, shadows, realistic eyeball, book, text, letters, or watermark. One square PNG, transparent outside the rounded blue tile; keep the interior white opaque.

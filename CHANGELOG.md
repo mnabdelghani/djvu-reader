@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- Renamed to **Jve** with a bright blue frame, cyan header line, and a blue eye looking at a screen.
+- Updated visible branding while preserving the extension identifier, settings, and annotation format.
+
 ## 0.2.3
 
 - Renamed to **DjVu Lens** with an electronic reading-panel icon in ink blue, cool white, and cyan.

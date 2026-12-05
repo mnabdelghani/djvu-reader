@@ -1,8 +1,8 @@
 {
   "name": "djvu-reader",
-  "displayName": "DjVu Lens",
+  "displayName": "Jve",
   "description": "Read and annotate DjVu documents: continuous scrolling, highlights, comments, and offline OCR in five languages.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "local-preview",
   "license": "GPL-3.0-or-later",
   "engines": {
@@ -18,9 +18,9 @@
     "reader",
     "documents"
   ],
-  "icon": "media/lens-icon.png",
+  "icon": "media/jve-icon.png",
   "galleryBanner": {
-    "color": "#14253F",
+    "color": "#1672E8",
     "theme": "dark"
   },
   "main": "./src/extension.js",
@@ -37,7 +37,7 @@
     "customEditors": [
       {
         "viewType": "djvuReader.viewer",
-        "displayName": "DjVu Lens",
+        "displayName": "Jve",
         "selector": [
           {
             "filenamePattern": "*.[dD][jJ][vV][uU]"
@@ -52,11 +52,11 @@
     "commands": [
       {
         "command": "djvuReader.open",
-        "title": "DjVu Lens: Open Document"
+        "title": "Jve: Open Document"
       }
     ],
     "configuration": {
-      "title": "DjVu Lens",
+      "title": "Jve",
       "properties": {
         "djvuReader.maxFileSizeMB": {
           "type": "number",

@@ -73,7 +73,7 @@ class DjVuProvider {
     try {
       const stat = await vscode.workspace.fs.stat(uri);
       if (token.isCancellationRequested) return;
-      if (stat.size > maxBytes) throw new Error('This document exceeds the configured size limit. Increase DjVu Lens: Max File Size MB in Settings to open it.');
+      if (stat.size > maxBytes) throw new Error('This document exceeds the configured size limit. Increase Jve: Max File Size MB in Settings to open it.');
       panel.webview.html = viewerHtml({
         source: panel.webview.cspSource,
         asset: name => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, name)).toString(),
