@@ -3,16 +3,16 @@ const { randomBytes } = require('node:crypto');
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
-function viewerHtml({ source, asset, file, maxBytes, name }) {
+function viewerHtml({ source, asset, maxBytes, name }) {
   const nonce = randomBytes(18).toString('base64');
   const e = escapeHtml;
   return `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${e(source)} 'unsafe-inline'; img-src ${e(source)} blob: data:; connect-src ${e(source)}; worker-src blob:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${e(source)} 'unsafe-inline'; img-src ${e(source)} blob: data:; connect-src 'none'; worker-src blob:;">
 <link rel="stylesheet" href="${e(asset('viewer.css'))}">
 <title>DjVu Reader</title></head>
-<body data-file="${e(file)}" data-max-bytes="${maxBytes}">
+<body data-max-bytes="${maxBytes}">
 <header><div class="brand"><span class="mark">D</span><span>DjVu Reader</span><span id="filename" title="${e(name)}">${e(name)}</span></div>
 <div class="toolbar" role="toolbar" aria-label="Document controls">
 <button id="outlineToggle" title="Bookmarks" aria-label="Toggle bookmarks" aria-expanded="false">☰</button>

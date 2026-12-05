@@ -8,8 +8,9 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +25,10 @@ jobs:
         run: xvfb-run -a npm run test:extension
       - if: runner.os == 'Windows'
         run: npm run test:extension
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:ui
+      - if: runner.os == 'Windows'
+        run: npm run test:ui
       - run: npm run package
       - uses: actions/upload-artifact@v4
         with:

@@ -76,7 +76,8 @@
     "test:extension": "node test/run-extension.cjs",
     "check": "npm run build && npm test && npm run test:browser",
     "package": "vsce package --no-dependencies",
-    "publish:marketplace": "node scripts/check-publisher.cjs && vsce publish --no-dependencies --oidc"
+    "publish:marketplace": "node scripts/check-publisher.cjs && vsce publish --no-dependencies --oidc",
+    "test:ui": "node test/electron-ui.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

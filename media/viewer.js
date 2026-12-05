@@ -9,7 +9,16 @@
   let rotation = [0, 90, 180, 270].includes(saved.rotation) ? saved.rotation : 0;
   let worker, controller, total = 0, generation = 0, searchId = 0, rendering = false, ready = false;
   let renderedPage = 0, dpi = 300, scale = 1;
+  let pendingDocument;
   const canvas = $('canvas'), viewport = $('viewport'), paper = $('paper');
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (message?.type !== 'document' || message.requestId !== generation || !pendingDocument) return;
+    const { resolve, reject } = pendingDocument; pendingDocument = undefined;
+    if (message.error) reject(new Error(message.error));
+    else if (message.bytes instanceof ArrayBuffer) resolve(message.bytes);
+    else reject(new Error('The document could not be transferred to the viewer.'));
+  });
 
   function persist() { vscode.setState({ page, zoom, rotation, textOpen: !$('textPanel').hidden, outlineOpen: !$('outlinePanel').hidden }); }
   function status(message, error = false) { $('status').textContent = message; $('status').classList.toggle('error', error); }
@@ -176,11 +185,11 @@
     $('results').replaceChildren(); $('searchStatus').textContent = ''; $('pageText').textContent = '';
     outline([]); controls(); status('Loading…');
     try {
-      const response = await task(fetch(document.body.dataset.file, { signal, cache: 'no-store' }), signal);
-      if (!response.ok) throw new Error(`Could not read the file (${response.status}). Check that it still exists.`);
       const maxBytes = Number(document.body.dataset.maxBytes);
-      if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('The document exceeds the configured size limit.');
-      const buffer = await task(response.arrayBuffer(), signal);
+      const buffer = await task(new Promise((resolve, reject) => {
+        pendingDocument = { resolve, reject };
+        vscode.postMessage({ type: 'load', requestId: epoch });
+      }), signal);
       if (epoch !== generation) return;
       if (buffer.byteLength > maxBytes) throw new Error('The document exceeds the configured size limit.');
       if (new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(8, buffer.byteLength))) !== 'AT&TFORM') throw new Error('This is not a valid DjVu file.');

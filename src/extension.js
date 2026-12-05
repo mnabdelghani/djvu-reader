@@ -8,17 +8,42 @@ class DjVuProvider {
   openCustomDocument(uri) { return { uri, dispose() {} }; }
   async resolveCustomEditor(document, panel, token) {
     const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
-    panel.webview.options = { enableScripts: true, localResourceRoots: [media, document.uri] };
+    panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
     const uri = document.uri;
+    let disposed = false, reading = false, pending;
+    const maxBytes = vscode.workspace.getConfiguration('djvuReader', uri).get('maxFileSizeMB', 256) * 1024 * 1024;
+    const listener = panel.webview.onDidReceiveMessage(message => {
+      if (message?.type !== 'load' || !Number.isSafeInteger(message.requestId) || message.requestId < 1) return;
+      pending = message.requestId;
+      void sendDocument();
+    });
+    panel.onDidDispose(() => { disposed = true; pending = undefined; listener.dispose(); });
+    async function sendDocument() {
+      if (reading || disposed) return;
+      reading = true;
+      try {
+        while (pending !== undefined && !disposed) {
+          const requestId = pending; pending = undefined;
+          try {
+            const stat = await vscode.workspace.fs.stat(uri);
+            if (stat.size > maxBytes) throw new Error('The document exceeds the configured size limit.');
+            const bytes = await vscode.workspace.fs.readFile(uri);
+            if (bytes.byteLength > maxBytes) throw new Error('The document exceeds the configured size limit.');
+            if (!disposed && pending === undefined) await panel.webview.postMessage({ type: 'document', requestId, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+          } catch (error) {
+            if (!disposed && pending === undefined) await panel.webview.postMessage({ type: 'document', requestId, error: `Could not read the file. ${error.message}` });
+          }
+        }
+      } finally { reading = false; }
+    }
     try {
-      const maxBytes = vscode.workspace.getConfiguration('djvuReader', uri).get('maxFileSizeMB', 256) * 1024 * 1024;
       const stat = await vscode.workspace.fs.stat(uri);
       if (token.isCancellationRequested) return;
       if (stat.size > maxBytes) throw new Error('This document exceeds the configured size limit. Increase DjVu Reader: Max File Size MB in Settings to open it.');
       panel.webview.html = viewerHtml({
         source: panel.webview.cspSource,
         asset: name => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, name)).toString(),
-        file: panel.webview.asWebviewUri(uri).toString(), maxBytes,
+        maxBytes,
         name: uri.path.split('/').pop(),
       });
     } catch (error) {

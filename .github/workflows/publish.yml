@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: marketplace
     permissions:
       contents: read
@@ -21,4 +21,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: xvfb-run -a npm run test:extension
+      - run: xvfb-run -a npm run test:ui
       - run: npm run publish:marketplace
