@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 .vscode-test/
 artifacts/
+runtime/
+*.annotations.json
+*.annotations.json.*.tmp

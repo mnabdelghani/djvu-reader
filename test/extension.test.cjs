@@ -4,7 +4,7 @@ const Module = require('node:module');
 const { viewerHtml } = require('../src/html');
 const registered = [];
 let fileSize = 100;
-const uri = path => ({ path, toString: () => `file://${path}` });
+const uri = path => ({ path, fsPath: path, with: update => uri(update.path || path), toString: () => `file://${path}` });
 const mock = {
   Uri: { joinPath: (base, ...parts) => uri([base.path, ...parts].join('/')) },
   workspace: { getConfiguration: () => ({ get: () => 1 }), fs: { stat: async () => ({ size: fileSize }) } },
@@ -33,7 +33,8 @@ test('allows only extension media as webview resources', async () => {
 test('rejects oversized documents before exposing a resource URI', async () => {
   fileSize = 2 * 1024 * 1024;
   const panel = { onDidDispose() {}, webview: { onDidReceiveMessage: () => ({ dispose() {} }) } };
-  await new DjVuProvider(context).resolveCustomEditor({ uri: uri('/large.djvu') }, panel, { isCancellationRequested: false });
+  const provider = new DjVuProvider(context);
+  await provider.resolveCustomEditor(provider.openCustomDocument(uri('/large.djvu')), panel, { isCancellationRequested: false });
   assert.match(panel.webview.html, /exceeds the configured size limit/);
   fileSize = 100;
 });

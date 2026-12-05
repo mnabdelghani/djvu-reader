@@ -1,10 +1,10 @@
 {
   "name": "djvu-reader",
   "displayName": "DjVu Reader",
-  "description": "Read DjVu documents in VS Code: offline viewing, page navigation, zoom, rotation, bookmarks, and OCR text.",
-  "version": "0.1.0",
+  "description": "Read and annotate DjVu documents: continuous scrolling, highlights, comments, and offline OCR in five languages.",
+  "version": "0.2.0",
   "publisher": "local-preview",
-  "license": "GPL-2.0-or-later",
+  "license": "GPL-3.0-or-later",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -83,10 +83,16 @@
     "@playwright/test": "1.58.2",
     "@rollup/plugin-commonjs": "29.0.0",
     "@rollup/plugin-node-resolve": "16.0.3",
+    "@tesseract.js-data/ara": "1.0.0",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@tesseract.js-data/rus": "1.0.0",
     "@vscode/test-electron": "2.5.2",
     "@vscode/vsce": "4.1.1",
     "pngjs": "5.0.0",
-    "rollup": "4.59.0"
+    "rollup": "4.59.0",
+    "tesseract.js": "7.0.0"
   },
   "overrides": {
     "minimatch": "11.0.10"

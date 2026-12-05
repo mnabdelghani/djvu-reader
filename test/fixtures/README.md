@@ -8,3 +8,7 @@ Test fixtures copied from RussCoder/djvujs at commit
 
 Upstream distributes files outside library/src under The Unlicense; see
 ../../third_party/djvujs/LICENSE.md and THE_UNLICENSE. Fixtures are excluded from the VSIX.
+
+`ocr-languages.png` is an original test image generated with browser canvas text:
+English, French, Arabic, Russian, and German sample sentences. It is covered by
+the extension license and tests actual offline OCR of all five languages.

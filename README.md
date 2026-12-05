@@ -1,51 +1,106 @@
 # DjVu Reader
 
-Read `.djvu` and `.djv` documents directly in Visual Studio Code on Windows and Linux.
-The decoder is included: no external viewer, command-line tools, or network connection required.
+Read and annotate `.djvu` and `.djv` documents in Visual Studio Code on Windows and Linux.
+The decoder, OCR engine, and five OCR languages are included. No external viewer,
+native tools, language downloads, or online OCR service are needed.
 
-## Features
+## Install and open
 
-- Single-page and bundled multipage DjVu documents.
-- Previous/next page, jump to page, fit width, fit page, and zoom.
-- Rotate pages in 90-degree steps.
-- Navigate embedded bookmarks.
-- Read and copy embedded OCR text; search across document pages.
-- Restore page, zoom, rotation, and sidebar state when VS Code restores a webview.
-- Theme-aware interface, keyboard controls, and separate split-editor views.
-- Read-only viewing with no telemetry or document uploads.
+Download the VSIX from [GitHub Releases](https://github.com/mnabdelghani/djvu-reader/releases).
+In VS Code, run **Extensions: Install from VSIX…** in the Command Palette and select it.
+The same package works on Windows and Linux; installing it does not require a Marketplace account.
 
-## Open a document
+Click a DjVu file in Explorer, or run **DjVu Reader: Open Document**.
+If another editor opens, right-click the tab and choose **Reopen Editor With → DjVu Reader**.
+Uppercase file extensions are supported.
 
-Click a `.djvu` or `.djv` file in Explorer, or run **DjVu Reader: Open Document**
-from the Command Palette. Uppercase file extensions are supported too.
-If another editor is selected, right-click the tab and choose **Reopen Editor With → DjVu Reader**.
+## Scroll and read
 
-To install a downloaded VSIX, run **Extensions: Install from VSIX…** in the
-Command Palette and select the package. The same VSIX works on Windows and Linux.
+- Continuous scrolling is the default. The page number follows your position; only nearby pages retain rendered canvases.
+- Choose **Single page** or **Text reading view** from the view menu.
+- Fit width, fit page, zoom, actual pixels, rotation, page jumps, and embedded bookmarks are available.
+- **Text & search** searches embedded text and cached OCR results. Use **OCR missing pages** first to search scans without text.
+- Page, zoom, rotation, panels, reading font, and OCR preferences are restored when VS Code restores the webview.
 
-## Controls
+## Highlight, underline, and comment
 
-| Key (while the document area has focus) | Action |
+Select words on a page and click **Highlight**, **Underline**, or **Comment**.
+For scans without text, choose an area tool and drag a rectangle; the Comment tool also accepts a click.
+When text coordinates are available, area highlights and underlines snap to words.
+Click an existing mark to edit its comment, or use **Annotations** to navigate, edit comments, and delete marks.
+Comments support Unicode, including Arabic and Cyrillic.
+
+Changes save automatically beside the document:
+
+```text
+book.djvu
+book.annotations.json
+```
+
+The JSON sidecar contains annotations, page coordinates, OCR text and word boxes, and a SHA-256
+fingerprint identifying the original document. The DjVu file is never modified. Keep the files
+together when moving them. Renaming requires updating the sidecar filename and its `document.name`.
+Two documents with the same stem in one folder share the same sidecar path; their fingerprints
+prevent accidental mixing. Give them distinct stems if you want annotations for both.
+
+The folder must be writable. Save failures are shown in the footer; failed comment edits remain
+in the dialog. Malformed sidecars, mismatched documents, and external changes are not silently
+overwritten. After editing a sidecar externally, reload the viewer before making further changes.
+Split editors share annotation updates. Simultaneous writes from separate VS Code processes are
+not coordinated; avoid editing the same sidecar in multiple applications at once.
+
+## Offline OCR
+
+Open **Text & search** and select the relevant languages:
+**English, French, Arabic, Russian, German**. English is selected initially.
+
+- **OCR this page** recognizes the current page, including pages with existing text that you want to replace in the reading view.
+- **OCR missing pages** processes pages without embedded text or cached OCR, sequentially.
+- **Automatically OCR pages without text as I read** enables recognition as you navigate. It is off by default.
+- **Stop OCR** cancels the current job. Completed pages remain saved.
+
+Rotate sideways scans upright before running OCR. Recognition uses the displayed orientation;
+word boxes are stored in source coordinates so annotations remain aligned after rotation.
+Results are saved in the sidecar and reused on reopening. If OCR succeeds but saving fails,
+the result remains available in that viewer session and the failure is shown.
+Select fewer languages when possible for faster, more accurate recognition. OCR can make mistakes,
+especially with damaged scans, mixed scripts, tables, handwriting, and mathematical notation.
+
+## Image clarity and fonts
+
+DjVu pages are rendered as images, even when they contain an embedded OCR text layer.
+Changing a font cannot repair the original scanned letters.
+
+**Contrast** adjusts the displayed scan; **Actual pixels** avoids downscaling source pixels.
+Neither changes the document or invents missing detail. **Reset** restores normal contrast.
+For cleaner letters, use **Text reading view** with the serif, sans serif, or monospace font
+and adjustable font size. Arabic uses automatic text direction. This view reflows recognized
+text; it does not reproduce the original page layout, equations, or illustrations.
+No additional setup is required for these controls.
+
+## Keyboard controls
+
+The document area must have focus, except for the search shortcut.
+
+| Key | Action |
 | --- | --- |
 | Left / Right or Page Up / Page Down | Previous / next page |
 | Home / End | First / last page |
 | + / − | Zoom in / out |
 | 0 | Fit page |
 | R | Rotate clockwise |
-| T | Toggle OCR text and search |
+| T | Toggle text and search |
 | Ctrl+F / Cmd+F | Focus document text search |
 
-Search reads text already embedded in the document. It does not run OCR on images.
-Search results link to matching pages; the text panel allows selecting and copying text.
+## Limits
 
-## Limits in version 0.1
-
-- Indirect (multi-file) DjVu documents must first be bundled into one `.djvu` file.
-- Scans without an embedded text layer cannot be searched or copied as text.
-- The viewer shows one page at a time; annotations, printing, export, and continuous scrolling are not included.
-- The default file limit is 256 MiB, configurable through `djvuReader.maxFileSizeMB`.
-  Pages above 40 megapixels are rejected to limit memory use. Decoding operations time out after 60 seconds.
-- View state is saved through VS Code's webview state API. Closing a tab permanently may discard its state.
+- Single-page and bundled multipage files are supported. Indirect (multi-file) DjVu documents must first be bundled.
+- Printing and export to PDF are not included.
+- Default file limit: 256 MiB, configurable through `djvuReader.maxFileSizeMB`.
+- Maximum 10,000 pages; individual pages above 40 megapixels are rejected. Decode operations time out after 60 seconds.
+- OCR images are reduced to at most 12 megapixels. Each recognition job times out after three minutes.
+- Sidecars are limited to 32 MiB and 20,000 annotations. Very large OCR caches may reach this limit.
+- Closing a tab permanently may discard its view position; annotations and saved OCR remain on disk.
 - VS Code desktop 1.90 or later is required. VS Code for the Web is not currently packaged.
 
 ## Development
@@ -59,19 +114,22 @@ npm test
 npx playwright install chromium
 npm run test:browser
 npm run test:extension
+npm run test:ui
 npm run package
 ```
 
-Linux extension-host tests need a graphical display, for example `xvfb-run -a npm run test:extension`.
+Linux extension-host and UI tests need a graphical display, for example `xvfb-run -a npm run test:ui`.
 Press F5 in VS Code to launch an Extension Development Host after building.
-CI tests the viewer and extension on Windows and Linux and produces a universal VSIX.
+CI tests Windows and Linux, including real VS Code annotation writes and OCR, and packages a universal VSIX.
 
 ## License and privacy
 
-GPL-2.0-or-later. Decoding uses [DjVu.js](https://github.com/RussCoder/djvujs).
-The package includes the decoder's source, build script, lockfile, and license notices.
-See `third_party/README.md` for provenance and reproduction instructions.
+GPL-3.0-or-later. Decoding uses [DjVu.js](https://github.com/RussCoder/djvujs);
+OCR uses [Tesseract.js](https://github.com/naptha/tesseract.js).
+Third-party components retain their own licenses. See `third_party/README.md` for versions,
+provenance, license notices, and reproduction instructions.
 
-Documents are processed locally in a web worker. No telemetry, tracking, external
-document links, or network services are used. The extension only exposes its own
-viewer assets and the selected document to the webview.
+The viewer decodes documents in a local web worker. OCR runs in the VS Code extension host;
+with Remote SSH, WSL, or containers, that means the remote environment hosting the extension.
+No document uploads, telemetry, external document links, or online OCR services are used.
+The webview receives only the selected document and the extension's viewer assets.

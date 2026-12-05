@@ -27,7 +27,7 @@ test('navigation, rotation, zoom, OCR search and state restoration', async ({ pa
   await page.locator('#page').fill('4'); await page.locator('#page').press('Enter');
   await expect(page.locator('#status')).toContainText('Page 4 of');
   await page.locator('#zoom').selectOption('width'); await page.locator('#rotate').click();
-  await expect(page.locator('#canvas')).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
+  await expect(page.locator('#paper .pageSurface')).toHaveAttribute('style', /rotate\(90deg\)/);
   await page.locator('#textToggle').click();
   await expect(page.locator('#pageText')).not.toBeEmpty();
   await page.locator('#query').fill('DjVu'); await page.locator('#searchButton').click();
@@ -37,7 +37,7 @@ test('navigation, rotation, zoom, OCR search and state restoration', async ({ pa
   await expect(page.locator('#status')).toContainText('Page 4 of');
   await expect(page.locator('#zoom')).toHaveValue('width');
   await expect(page.locator('#textPanel')).toBeVisible();
-  await expect(page.locator('#canvas')).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
+  await expect(page.locator('#paper .pageSurface')).toHaveAttribute('style', /rotate\(90deg\)/);
   await page.locator('#viewport').focus(); await page.keyboard.press('Home');
   await expect(page.locator('#status')).toContainText('Page 1 of');
 });
@@ -78,4 +78,80 @@ test('bookmarks are plain text and navigate inside the document', async ({ page 
   expect(await enabled.count()).toBeGreaterThan(0);
   await enabled.last().click();
   await expect(page.locator('#status')).toContainText('Page ');
+});
+
+test('continuous scrolling follows the page and keeps only nearby canvases', async ({ page }) => {
+  await loaded(page);
+  await expect(page.locator('#viewMode')).toHaveValue('continuous');
+  await page.locator('#viewport').evaluate(view => { view.scrollTop = document.querySelector('[data-page="8"]').offsetTop; });
+  await expect(page.locator('#status')).toContainText('Page 8 of');
+  await expect(page.locator('#page')).toHaveValue('8');
+  await expect.poll(() => page.locator('.pageCanvas').evaluateAll(canvases => canvases.filter(c => c.width > 0).length)).toBeLessThanOrEqual(3);
+  await page.locator('#viewMode').selectOption('single');
+  await expect(page.locator('.pageFrame:visible')).toHaveCount(1);
+});
+async function draw(page, tool, start = [.15, .25], end = [.5, .3]) {
+  await page.locator('#annotationTool').selectOption(tool);
+  const box = await page.locator('#paper .pageSurface').boundingBox();
+  await page.mouse.move(box.x + box.width * start[0], box.y + box.height * start[1]);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * end[0], box.y + box.height * end[1], { steps: 5 });
+  await page.mouse.up();
+}
+test('area highlights, underlines, and multilingual comments survive reload and rotation', async ({ page }) => {
+  await loaded(page, 'single.djvu');
+  await draw(page, 'highlight'); await expect(page.locator('#saveStatus')).toContainText('Saved to');
+  await draw(page, 'underline', [.2, .5], [.7, .55]); await expect(page.locator('.annotationMark.underline')).toHaveCount(1);
+  await draw(page, 'comment', [.65, .2], [.65, .2]);
+  await expect(page.locator('#commentDialog')).toBeVisible();
+  const comment = 'English français العربية русский Deutsch <script>plain text</script>';
+  await page.locator('#commentInput').fill(comment); await page.locator('#commentSave').click();
+  await expect(page.locator('.annotationMark.comment')).toHaveCount(1);
+  const position = await page.locator('.annotationMark.highlight').getAttribute('style');
+  await page.locator('#rotate').click(); await page.locator('#zoom').selectOption('width');
+  await expect(page.locator('.annotationMark.highlight')).toHaveAttribute('style', position);
+  await page.reload(); await expect(page.locator('.annotationMark.highlight')).toHaveCount(1);
+  await expect(page.locator('.annotationMark.highlight')).toHaveAttribute('style', position);
+  await page.locator('#notesToggle').click(); await expect(page.locator('#notesList')).toContainText(comment);
+  await page.locator('#notesList button').filter({ hasText: 'Edit comment' }).last().click();
+  await page.locator('#commentInput').fill('Updated comment'); await page.locator('#commentSave').click();
+  await expect(page.locator('#notesList')).toContainText('Updated comment');
+  await page.locator('#notesList button').filter({ hasText: 'Delete' }).first().click();
+  await expect(page.locator('.annotationMark.highlight')).toHaveCount(0);
+});
+test('selecting embedded words creates aligned highlights and preserves failed comments', async ({ page }) => {
+  await loaded(page);
+  await expect(page.locator('#paper .textZone').first()).toBeAttached();
+  await page.locator('#paper .textZone').first().evaluate(span => { const range = document.createRange(); range.selectNodeContents(span); const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range); });
+  await page.locator('#highlightSelection').click();
+  await expect(page.locator('#paper .annotationMark.highlight')).toHaveCount(1);
+  const data = await page.evaluate(() => JSON.parse(sessionStorage.getItem('annotations')).annotations[0]);
+  expect(data.quote.length).toBeGreaterThan(0); expect(data.rects[0].y).toBeGreaterThan(0);
+  await page.locator('#notesToggle').click(); await page.locator('#notesList button').filter({ hasText: 'Edit comment' }).click();
+  await page.locator('#commentInput').fill('Keep this draft'); await page.evaluate(() => { window.rejectSave = true; });
+  await page.locator('#commentSave').click();
+  await expect(page.locator('#commentError')).toContainText('Permission denied');
+  await expect(page.locator('#commentInput')).toHaveValue('Keep this draft');
+  await expect(page.locator('#commentDialog')).toBeVisible();
+});
+test('OCR language controls, cache, automatic mode, and clean text reading view', async ({ page }) => {
+  await loaded(page, 'single.djvu'); await page.locator('#textToggle').click();
+  for (const language of ['fra', 'ara', 'rus', 'deu']) await page.locator(`#languages input[value="${language}"]`).check();
+  await page.locator('#autoOcr').check();
+  await expect(page.locator('#ocrStatus')).toContainText('OCR complete');
+  expect((await page.evaluate(() => window.lastOcrRequest.languages)).sort()).toEqual(['ara', 'deu', 'eng', 'fra', 'rus']);
+  await expect(page.locator('#pageText')).toContainText('Recognized sample text');
+  await page.locator('#openReader').click(); await expect(page.locator('#readerText')).toHaveText('Recognized sample text');
+  await page.locator('#readerFont').selectOption('serif'); await page.locator('#readerSize').fill('28'); await page.locator('#readerSize').press('Tab');
+  await expect(page.locator('#readerText')).toHaveCSS('font-size', '28px');
+  await page.reload(); await expect(page.locator('#readerText')).toHaveText('Recognized sample text');
+  expect(await page.evaluate(() => window.lastOcrRequest)).toBeUndefined();
+  await expect(page.locator('#autoOcr')).toBeChecked();
+});
+test('drawing after rotation stores source coordinates and stays aligned on screen', async ({ page }) => {
+  await loaded(page, 'single.djvu'); await page.locator('#rotate').click();
+  await draw(page, 'highlight', [.2, .3], [.4, .35]); await expect(page.locator('.annotationMark.highlight')).toHaveCount(1);
+  const rect = await page.evaluate(() => JSON.parse(sessionStorage.getItem('annotations')).annotations[0].rects[0]);
+  expect(rect.x).toBeCloseTo(.3, 2); expect(rect.y).toBeCloseTo(.6, 2);
+  expect(rect.width).toBeCloseTo(.05, 2); expect(rect.height).toBeCloseTo(.2, 2);
 });
