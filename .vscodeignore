@@ -1,0 +1,13 @@
+node_modules/**
+.git/**
+.github/**
+.vscode/**
+.vscode-test/**
+test/**
+test-results/**
+playwright-report/**
+artifacts/**
+*.vsix
+playwright.config.cjs
+.gitignore
+.vscodeignore

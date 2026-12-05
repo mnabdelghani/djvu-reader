@@ -1,0 +1,101 @@
+{
+  "name": "djvu-reader",
+  "displayName": "DjVu Reader",
+  "description": "Read DjVu documents in VS Code: offline viewing, page navigation, zoom, rotation, bookmarks, and OCR text.",
+  "version": "0.1.0",
+  "publisher": "local-preview",
+  "license": "GPL-2.0-or-later",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "djvu",
+    "djv",
+    "viewer",
+    "reader",
+    "documents"
+  ],
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#132a38",
+    "theme": "dark"
+  },
+  "main": "./src/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "djvuReader.viewer",
+        "displayName": "DjVu Reader",
+        "selector": [
+          {
+            "filenamePattern": "*.[dD][jJ][vV][uU]"
+          },
+          {
+            "filenamePattern": "*.[dD][jJ][vV]"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "djvuReader.open",
+        "title": "DjVu Reader: Open Document"
+      }
+    ],
+    "configuration": {
+      "title": "DjVu Reader",
+      "properties": {
+        "djvuReader.maxFileSizeMB": {
+          "type": "number",
+          "default": 256,
+          "minimum": 1,
+          "maximum": 1024,
+          "description": "Maximum DjVu file size in MiB. Large documents require additional decoding memory."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "vscode:prepublish": "npm run build",
+    "test": "node --test test/*.test.cjs",
+    "test:browser": "playwright test",
+    "test:extension": "node test/run-extension.cjs",
+    "check": "npm run build && npm test && npm run test:browser",
+    "package": "vsce package --no-dependencies",
+    "publish:marketplace": "node scripts/check-publisher.cjs && vsce publish --no-dependencies --oidc"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@rollup/plugin-commonjs": "29.0.0",
+    "@rollup/plugin-node-resolve": "16.0.3",
+    "@vscode/test-electron": "2.5.2",
+    "@vscode/vsce": "4.1.1",
+    "pngjs": "5.0.0",
+    "rollup": "4.59.0"
+  },
+  "overrides": {
+    "minimatch": "11.0.10"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mnabdelghani/djvu-reader.git"
+  },
+  "homepage": "https://github.com/mnabdelghani/djvu-reader#readme",
+  "bugs": {
+    "url": "https://github.com/mnabdelghani/djvu-reader/issues"
+  }
+}

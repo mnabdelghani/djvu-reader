@@ -1,0 +1,42 @@
+'use strict';
+const vscode = require('vscode');
+const { viewerHtml, escapeHtml } = require('./html');
+const VIEW_TYPE = 'djvuReader.viewer';
+
+class DjVuProvider {
+  constructor(context) { this.context = context; }
+  openCustomDocument(uri) { return { uri, dispose() {} }; }
+  async resolveCustomEditor(document, panel, token) {
+    const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
+    panel.webview.options = { enableScripts: true, localResourceRoots: [media, document.uri] };
+    const uri = document.uri;
+    try {
+      const maxBytes = vscode.workspace.getConfiguration('djvuReader', uri).get('maxFileSizeMB', 256) * 1024 * 1024;
+      const stat = await vscode.workspace.fs.stat(uri);
+      if (token.isCancellationRequested) return;
+      if (stat.size > maxBytes) throw new Error('This document exceeds the configured size limit. Increase DjVu Reader: Max File Size MB in Settings to open it.');
+      panel.webview.html = viewerHtml({
+        source: panel.webview.cspSource,
+        asset: name => panel.webview.asWebviewUri(vscode.Uri.joinPath(media, name)).toString(),
+        file: panel.webview.asWebviewUri(uri).toString(), maxBytes,
+        name: uri.path.split('/').pop(),
+      });
+    } catch (error) {
+      panel.webview.html = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'"></head><body><h1>Cannot open DjVu document</h1><p>${escapeHtml(error.message)}</p><p>Close and reopen the tab after fixing the problem.</p></body></html>`;
+    }
+  }
+}
+
+function activate(context) {
+  context.subscriptions.push(vscode.window.registerCustomEditorProvider(VIEW_TYPE, new DjVuProvider(context), {
+    webviewOptions: { retainContextWhenHidden: false }, supportsMultipleEditorsPerDocument: true,
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand('djvuReader.open', async (uri) => {
+    if (!uri) {
+      const files = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { DjVu: ['djvu', 'djv'] } });
+      uri = files?.[0];
+    }
+    if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE);
+  }));
+}
+module.exports = { activate, DjVuProvider };

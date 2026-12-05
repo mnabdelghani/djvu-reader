@@ -1,0 +1,24 @@
+name: Publish Marketplace
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-publisher.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: xvfb-run -a npm run test:extension
+      - run: npm run publish:marketplace
