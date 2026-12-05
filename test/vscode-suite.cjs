@@ -18,11 +18,11 @@ exports.run = async () => {
       await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
       // Opening the file by its normal association must choose our custom editor.
       const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
-      assert.equal(tab.input.viewType, 'djvuReader.viewer', `${name} uses DjVu Reader`);
+      assert.equal(tab.input.viewType, 'djvuReader.viewer', `${name} uses DjVu Atlas`);
       assert.deepEqual(await fs.readFile(file), fixture, 'Viewing leaves the file unchanged');
       await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
     }
-    console.log('DjVu Reader: VS Code activation, associations, and readonly integration passed.');
+    console.log('DjVu Atlas: VS Code activation, associations, and readonly integration passed.');
   } finally {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await fs.rm(directory, { recursive: true, force: true });

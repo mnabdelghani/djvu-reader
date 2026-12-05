@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- New name: **DjVu Atlas**, with a professional navy, ivory, and mint book icon.
+- Updated extension listing, viewer header, commands, settings, and documentation.
+- Existing extension identifiers, settings, and sidecar formats are retained for upgrades.
+
 ## 0.2.1
 
 - Turn off **Snap to text** to highlight or underline an exact equation area without relying on OCR.

@@ -1,4 +1,4 @@
-# Publishing DjVu Reader
+# Publishing DjVu Atlas
 
 The `local-preview` publisher in package.json is a placeholder for local installation.
 It must be replaced with the registered Marketplace publisher ID before publication.
