@@ -155,3 +155,29 @@ test('drawing after rotation stores source coordinates and stays aligned on scre
   expect(rect.x).toBeCloseTo(.3, 2); expect(rect.y).toBeCloseTo(.6, 2);
   expect(rect.width).toBeCloseTo(.05, 2); expect(rect.height).toBeCloseTo(.2, 2);
 });
+test('math symbols insert at the comment selection and persist as Unicode', async ({ page }) => {
+  await loaded(page, 'single.djvu');
+  await draw(page, 'comment', [.4, .4], [.4, .4]);
+  await page.locator('#commentInput').fill('x ? y; \\frac{1}{3}');
+  await page.locator('#commentInput').evaluate(input => input.setSelectionRange(2, 3));
+  await page.locator('#mathSymbols summary').click();
+  await page.getByRole('button', { name: 'Insert less than or equal', exact: true }).click();
+  await expect(page.locator('#commentInput')).toHaveValue('x ≤ y; \\frac{1}{3}');
+  await page.locator('#commentSave').click(); await expect(page.locator('#saveStatus')).toContainText('Saved to');
+  await page.reload(); await expect(page.locator('.annotationMark.comment')).toHaveCount(1);
+  await page.locator('#notesToggle').click(); await expect(page.locator('#notesList')).toContainText('x ≤ y; \\frac{1}{3}');
+  await page.locator('#notesToggle').click(); await page.locator('#viewMode').selectOption('text');
+  await expect(page.locator('#reader .mathNotice')).toContainText('Check formulas against the original page');
+  await page.locator('#viewOriginal').click(); await expect(page.locator('#canvas')).toBeVisible();
+  await expect(page.locator('#viewMode')).toHaveValue('continuous');
+});
+test('equation areas remain exact with word snapping disabled', async ({ page }) => {
+  await loaded(page); await page.locator('#snapToText').uncheck();
+  await draw(page, 'highlight', [.15, .2], [.75, .45]);
+  await expect(page.locator('#paper .annotationMark.highlight')).toHaveCount(1);
+  const rect = await page.evaluate(() => JSON.parse(sessionStorage.getItem('annotations')).annotations[0].rects[0]);
+  expect(rect.x).toBeCloseTo(.15, 2); expect(rect.y).toBeCloseTo(.2, 2);
+  expect(rect.width).toBeCloseTo(.6, 2); expect(rect.height).toBeCloseTo(.25, 2);
+  await page.reload(); await expect(page.locator('#paper .annotationMark.highlight')).toHaveCount(1);
+  await expect(page.locator('#snapToText')).not.toBeChecked();
+});

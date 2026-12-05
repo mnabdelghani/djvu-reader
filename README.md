@@ -27,8 +27,12 @@ Uppercase file extensions are supported.
 Select words on a page and click **Highlight**, **Underline**, or **Comment**.
 For scans without text, choose an area tool and drag a rectangle; the Comment tool also accepts a click.
 When text coordinates are available, area highlights and underlines snap to words.
+Turn off **Snap to text** to mark an exact area around an equation or diagram; this
+keeps the complete formula selected even if its OCR text is incomplete.
 Click an existing mark to edit its comment, or use **Annotations** to navigate, edit comments, and delete marks.
-Comments support Unicode, including Arabic and Cyrillic.
+Comments support Unicode, including Arabic, Cyrillic, and mathematical symbols.
+Open **Insert math symbol** in the comment dialog to insert symbols such as ∑, ∫, √,
+∞, ≤, ≥, and Greek letters. LaTeX can also be saved as plain text in a comment.
 
 Changes save automatically beside the document:
 
@@ -65,6 +69,21 @@ Results are saved in the sidecar and reused on reopening. If OCR succeeds but sa
 the result remains available in that viewer session and the failure is shown.
 Select fewer languages when possible for faster, more accurate recognition. OCR can make mistakes,
 especially with damaged scans, mixed scripts, tables, handwriting, and mathematical notation.
+
+## Mathematical notation
+
+The original page image preserves mathematical symbols, fractions, superscripts,
+matrices, and equation layout. Area highlights, underlines, and comments work on
+formulas even without OCR. Embedded Unicode math text is retained when supplied
+by the document.
+
+The bundled language OCR is not a mathematical equation recognizer. It may omit or
+confuse symbols and does not produce LaTeX or reconstruct two-dimensional formulas.
+The text reading view provides **View original page** for checking recognition.
+The comment symbol picker inserts characters manually; it does not add math OCR.
+Reliable conversion of scanned equations to editable LaTeX needs a separate engine.
+Tesseract's legacy `equ` model is listed as equation *detection*, not a drop-in
+LaTeX recognizer: see [Tesseract data documentation](https://tesseract-ocr.github.io/tessdoc/Data-Files).
 
 ## Image clarity and fonts
 

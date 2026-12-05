@@ -10,7 +10,7 @@
   const requests = new Map();
   const languages = () => [...$('languages').querySelectorAll('input:checked')].map(input => input.value);
   function persist() {
-    vscode.setState({ page, zoom, rotation, mode, contrast: $('contrast').value, languages: languages(), autoOcr: $('autoOcr').checked,
+    vscode.setState({ page, zoom, rotation, mode, snapToText: $('snapToText').checked, contrast: $('contrast').value, languages: languages(), autoOcr: $('autoOcr').checked,
       readerFont: $('readerFont').value, readerSize: $('readerSize').value,
       textOpen: !$('textPanel').hidden, outlineOpen: !$('outlinePanel').hidden, notesOpen: !$('notesPanel').hidden });
   }
@@ -290,6 +290,15 @@
     editing = structuredClone(annotation); $('commentInput').value = editing.comment; $('commentQuote').textContent = editing.quote;
     $('commentError').textContent = ''; $('commentDialog').showModal(); $('commentInput').focus();
   }
+  $('mathSymbols').addEventListener('click', event => {
+    const symbol = event.target.closest('[data-symbol]')?.dataset.symbol;
+    if (!symbol) return;
+    const input = $('commentInput');
+    if (input.value.length - (input.selectionEnd - input.selectionStart) + symbol.length > input.maxLength) {
+      $('commentError').textContent = 'The comment has reached its length limit.'; return;
+    }
+    input.setRangeText(symbol, input.selectionStart, input.selectionEnd, 'end'); input.focus();
+  });
   $('commentCancel').onclick = () => $('commentDialog').close();
   $('commentForm').onsubmit = async event => {
     event.preventDefault(); if (!editing) return;
@@ -328,7 +337,7 @@
       if (type === 'comment' && rect.width * entry.width * entry.scale < 8 && rect.height * entry.height * entry.scale < 8) Object.assign(rect, { x: Math.min(start.x, .98), y: Math.min(start.y, .98), width: .02, height: .02 });
       if (rect.width < .001 || rect.height < .001) return;
       const words = pageData(entry).zones.filter(z => z.x + z.width / 2 >= rect.x && z.x + z.width / 2 <= rect.x + rect.width && z.y + z.height / 2 >= rect.y && z.y + z.height / 2 <= rect.y + rect.height);
-      const rects = words.length && type !== 'comment' ? words.map(({ x, y, width, height }) => ({ x, y, width, height })) : [rect];
+      const rects = words.length && $('snapToText').checked && type !== 'comment' ? words.map(({ x, y, width, height }) => ({ x, y, width, height })) : [rect];
       const annotation = newAnnotation(type, entry, rects, words.map(z => z.text).join(' '));
       if (type === 'comment') editComment(annotation); else void save({ type: 'put', annotation }).catch(() => {});
     };
@@ -416,11 +425,13 @@
   $('zoom').onchange = () => { zoom = $('zoom').value; layout(); persist(); }; $('zoomIn').onclick = () => changeZoom(1.25); $('zoomOut').onclick = () => changeZoom(.8);
   $('rotate').onclick = () => { rotation = (rotation + 90) % 360; layout(); persist(); };
   $('viewMode').onchange = () => { mode = $('viewMode').value; go(page); };
+  $('viewOriginal').onclick = () => { mode = 'continuous'; go(page); };
   $('openReader').onclick = () => { mode = 'text'; go(page); };
   for (const name of ['text', 'outline', 'notes']) $(name + 'Toggle').onclick = () => toggle(name + 'Panel', name + 'Toggle');
   $('reload').onclick = () => void load(); $('searchForm').onsubmit = search;
   $('cancelSearch').onclick = () => { stopSearch(); $('searchStatus').textContent = 'Search stopped.'; };
   $('annotationTool').onchange = toolChanged;
+  $('snapToText').onchange = persist;
   for (const type of ['highlight', 'underline', 'comment']) { $(type + 'Selection').onmousedown = event => event.preventDefault(); $(type + 'Selection').onclick = () => selected(type); }
   $('contrast').oninput = () => { layout(); persist(); }; $('resetClarity').onclick = () => { $('contrast').value = 100; layout(); persist(); };
   $('actualPixels').onclick = () => { zoom = 'pixels'; layout(); persist(); };
@@ -439,6 +450,7 @@
   if (!['page', 'width', 'pixels'].includes(zoom) && !(Number(zoom) >= .1 && Number(zoom) <= 4)) zoom = 'page';
   for (const name of ['text', 'outline', 'notes']) if (saved[name + 'Open']) { $(name + 'Panel').hidden = false; $(name + 'Toggle').setAttribute('aria-expanded', 'true'); }
   if (Array.isArray(saved.languages)) for (const input of $('languages').querySelectorAll('input')) input.checked = saved.languages.includes(input.value);
+  $('snapToText').checked = saved.snapToText !== false;
   $('autoOcr').checked = saved.autoOcr === true; $('contrast').value = saved.contrast || 100;
   if (['serif', 'sans-serif', 'monospace'].includes(saved.readerFont)) $('readerFont').value = saved.readerFont;
   $('readerSize').value = saved.readerSize || 20; readingStyle(); void load();

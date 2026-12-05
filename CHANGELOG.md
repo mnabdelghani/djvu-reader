@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Turn off **Snap to text** to highlight or underline an exact equation area without relying on OCR.
+- Math-symbol picker for comments, with Unicode symbols and plain-text LaTeX preserved in sidecars.
+- Explicit math OCR limitations and a button to return from text reading to the original page.
+
 ## 0.2.0
 
 - Continuous scrolling with lazy page rendering, plus single-page and text reading views.

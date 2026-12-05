@@ -15,7 +15,7 @@ function fixture() {
   const store = new SidecarStore(uri('/books/book.DJVU'), fs);
   return { store, files, fs, writes };
 }
-const item = { id: 'one', type: 'highlight', page: 1, rects: [{ x: .1, y: .2, width: .3, height: .04 }], quote: 'Hello', comment: 'English français العربية русский Deutsch', color: 'yellow' };
+const item = { id: 'one', type: 'highlight', page: 1, rects: [{ x: .1, y: .2, width: .3, height: .04 }], quote: 'Hello', comment: 'English français العربية русский Deutsch ∫₀¹ x² dx = ⅓; ∑ α ≤ ∞; \\frac{1}{3}', color: 'yellow' };
 const put = (store, annotation = item, revision = store.revision) => store.apply({ type: 'put', annotation }, store.identity.sha256, revision);
 test('writes an atomic same-stem sidecar, preserving multilingual comments across reopen', async () => {
   const { store, files, fs, writes } = fixture(); await store.load(Buffer.from('document'));
