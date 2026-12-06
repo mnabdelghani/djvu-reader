@@ -23,20 +23,24 @@ Uppercase file extensions are supported.
 
 ## Scroll and read
 
+- **Home**, **Comment**, and **View** group the tools by task. Click the top-right chevron to collapse the tools; click a tab to bring them back.
+- Page navigation, view mode, rotation, and zoom stay in the bottom bar. Open page thumbnails or embedded bookmarks from the left rail; comments and search open on the right.
 - Continuous scrolling is the default. The page number follows your position; only nearby pages retain rendered canvases.
-- Choose **Single page** or **Text reading view** from the view menu.
+- Choose **Single page** or **Text view** from the bottom view menu.
 - Fit width, fit page, zoom, actual pixels, rotation, page jumps, and embedded bookmarks are available.
-- **Text & search** searches embedded text and cached OCR results. Use **OCR missing pages** first to search scans without text.
-- Page, zoom, rotation, panels, reading font, and OCR preferences are restored when VS Code restores the webview.
+- Use **Hand** to drag the page, or hold Space temporarily while reading. Ctrl+wheel / Cmd+wheel zooms around the pointer; toolbar zoom keeps your reading position anchored.
+- **View → Reading mode** hides the tools and side panels. Press Escape to return.
+- **Find & OCR** searches embedded text and cached OCR results. Expand **Offline OCR** and use **OCR missing pages** first to search scans without text.
+- Scroll position, zoom, rotation, panels, active tool tab, collapsed tools, reading font, and OCR preferences are restored when VS Code restores the webview.
 
 ## Highlight, underline, and comment
 
-Select words on a page and click **Highlight**, **Underline**, or **Comment**.
-For scans without text, choose an area tool and drag a rectangle; the Comment tool also accepts a click.
+Select words on a page and click **Highlight**, **Underline**, or **Note**.
+For scans without text, click the same buttons with no text selected and drag a rectangle; Note also accepts a click. The **Comment** tab contains the color and area-tool options.
 When text coordinates are available, area highlights and underlines snap to words.
 Turn off **Snap to text** to mark an exact area around an equation or diagram; this
 keeps the complete formula selected even if its OCR text is incomplete.
-Click an existing mark to edit its comment, or use **Annotations** to navigate, edit comments, and delete marks.
+Click an existing mark to edit its comment, or use **Comments** to navigate, edit comments, and delete marks.
 Comments support Unicode, including Arabic, Cyrillic, and mathematical symbols.
 Open **Insert math symbol** in the comment dialog to insert symbols such as ∑, ∫, √,
 ∞, ≤, ≥, and Greek letters. LaTeX can also be saved as plain text in a comment.
@@ -62,7 +66,7 @@ not coordinated; avoid editing the same sidecar in multiple applications at once
 
 ## Offline OCR
 
-Open **Text & search** and select the relevant languages:
+Open **Find & OCR**, expand **Offline OCR**, and select the relevant languages:
 **English, French, Arabic, Russian, German**. English is selected initially.
 
 - **OCR this page** recognizes the current page, including pages with existing text that you want to replace in the reading view.
@@ -97,7 +101,7 @@ LaTeX recognizer: see [Tesseract data documentation](https://tesseract-ocr.githu
 DjVu pages are rendered as images, even when they contain an embedded OCR text layer.
 Changing a font cannot repair the original scanned letters.
 
-**Contrast** adjusts the displayed scan; **Actual pixels** avoids downscaling source pixels.
+In the **View** tab, **Contrast** adjusts the displayed scan; **Actual pixels** avoids downscaling source pixels.
 Neither changes the document or invents missing detail. **Reset** restores normal contrast.
 For cleaner letters, use **Text reading view** with the serif, sans serif, or monospace font
 and adjustable font size. Arabic uses automatic text direction. This view reflows recognized
@@ -110,13 +114,19 @@ The document area must have focus, except for the search shortcut.
 
 | Key | Action |
 | --- | --- |
-| Left / Right or Page Up / Page Down | Previous / next page |
+| Left / Right | Previous / next page |
+| Page Up / Page Down | Scroll one screen; previous / next page in Single page mode |
 | Home / End | First / last page |
+| H / V | Hand tool / select text |
+| Hold Space and drag | Temporarily pan the page |
+| Ctrl+wheel / Cmd+wheel | Zoom around the pointer |
 | + / − | Zoom in / out |
 | 0 | Fit page |
 | R | Rotate clockwise |
 | T | Toggle text and search |
 | Ctrl+F / Cmd+F | Focus document text search |
+| Ctrl+F1 | Collapse / expand tools |
+| Escape | Exit Reading mode, or return to text selection |
 
 ## Limits
 

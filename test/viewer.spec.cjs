@@ -91,6 +91,7 @@ test('continuous scrolling follows the page and keeps only nearby canvases', asy
   await expect(page.locator('.pageFrame:visible')).toHaveCount(1);
 });
 async function draw(page, tool, start = [.15, .25], end = [.5, .3]) {
+  await page.locator('#commentTab').click();
   await page.locator('#annotationTool').selectOption(tool);
   const box = await page.locator('#paper .pageSurface').boundingBox();
   await page.mouse.move(box.x + box.width * start[0], box.y + box.height * start[1]);
@@ -135,7 +136,7 @@ test('selecting embedded words creates aligned highlights and preserves failed c
   await expect(page.locator('#commentDialog')).toBeVisible();
 });
 test('OCR language controls, cache, automatic mode, and clean text reading view', async ({ page }) => {
-  await loaded(page, 'single.djvu'); await page.locator('#textToggle').click();
+  await loaded(page, 'single.djvu'); await page.locator('#textToggle').click(); await page.locator('#ocrOptions summary').click();
   for (const language of ['fra', 'ara', 'rus', 'deu']) await page.locator(`#languages input[value="${language}"]`).check();
   await page.locator('#autoOcr').check();
   await expect(page.locator('#ocrStatus')).toContainText('OCR complete');
@@ -172,7 +173,7 @@ test('math symbols insert at the comment selection and persist as Unicode', asyn
   await expect(page.locator('#viewMode')).toHaveValue('continuous');
 });
 test('equation areas remain exact with word snapping disabled', async ({ page }) => {
-  await loaded(page); await page.locator('#snapToText').uncheck();
+  await loaded(page); await page.locator('#commentTab').click(); await page.locator('#snapToText').uncheck();
   await draw(page, 'highlight', [.15, .2], [.75, .45]);
   await expect(page.locator('#paper .annotationMark.highlight')).toHaveCount(1);
   const rect = await page.evaluate(() => JSON.parse(sessionStorage.getItem('annotations')).annotations[0].rects[0]);

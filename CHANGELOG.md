@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — local preview
+
+- Reorganized the viewer into collapsible Home, Comment, and View tools, a left navigation rail, and a compact bottom bar for page navigation and zoom.
+- Added lazy page thumbnails, a hand tool, temporary Space dragging, and pointer-anchored Ctrl/Cmd wheel zoom.
+- Preserve the reading position during zoom and panel changes and restore scroll position when reopening the webview.
+- Added Reading mode, keyboard tab navigation, and responsive panels for narrow editors. Page Up/Down now scroll a screen in continuous mode.
+- Moved OCR settings into a collapsed section and refreshed the comments panel while retaining annotations, offline OCR, the selected icon, and extension identity.
+- Prepared for local testing; not published to the Marketplace.
+
 ## 0.2.9
 
 - Restored the second original icon: the dark blue reading panel with cyan highlight and scroll indicator.

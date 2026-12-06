@@ -7,11 +7,15 @@
   let mode = ['continuous', 'single', 'text'].includes(saved.mode) ? saved.mode : 'continuous';
   let worker, controller, pendingDocument, generation = 0, total = 0, entries = [], ready = false, rendering = false;
   let snapshot = {}, temporaryOcr = {}, searchId = 0, ocrId = 0, ocrBusy = false, editing, scrollFrame, saveQueue = Promise.resolve();
+  let activeTab = ['home', 'comment', 'view'].includes(saved.activeTab) ? saved.activeTab : 'home';
+  let collapsed = saved.collapsed === true, spaceHeld = false, scrollSaveTimer, readingMode = false;
+  let thumbnailObserver, thumbnailRendering = false;
+  const visibleThumbnails = new Set(), thumbnailCache = new Map();
   const requests = new Map();
   const languages = () => [...$('languages').querySelectorAll('input:checked')].map(input => input.value);
   function persist() {
     vscode.setState({ page, zoom, rotation, mode, snapToText: $('snapToText').checked, contrast: $('contrast').value, languages: languages(), autoOcr: $('autoOcr').checked,
-      readerFont: $('readerFont').value, readerSize: $('readerSize').value,
+      readerFont: $('readerFont').value, readerSize: $('readerSize').value, activeTab, collapsed, tool: $('annotationTool').value, position: ready ? viewPoint() : saved.position, thumbnailsOpen: !$('thumbnailsPanel').hidden,
       textOpen: !$('textPanel').hidden, outlineOpen: !$('outlinePanel').hidden, notesOpen: !$('notesPanel').hidden });
   }
   function status(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
@@ -62,6 +66,8 @@
     status('Unable to display document', true); controls();
   }
   function controls() {
+    $('first').disabled = !ready || page <= 1; $('last').disabled = !ready || page >= total;
+    $('handTool').disabled = $('selectTool').disabled = !ready || mode === 'text';
     $('prev').disabled = !ready || page <= 1; $('next').disabled = !ready || page >= total;
     $('page').disabled = !ready; $('page').value = page; $('page').max = total || 1; $('pageCount').textContent = `/ ${total || '—'}`;
     $('searchButton').disabled = !ready;
@@ -69,8 +75,24 @@
     $('ocrPage').disabled = $('ocrAll').disabled = !ready || ocrBusy; $('ocrCancel').hidden = !ocrBusy;
   }
   function angle(entry) { return (entry.baseRotation + rotation) % 360; }
-  function layout(keepPosition = true) {
-    const active = entries[page - 1], relative = active ? viewport.scrollTop - active.frame.offsetTop : 0;
+  function viewPoint(clientX, clientY) {
+    if (!ready || mode === 'text') return null;
+    const box = viewport.getBoundingClientRect();
+    const x = clientX ?? box.left + viewport.clientWidth / 2;
+    const y = clientY ?? box.top + Math.min(140, viewport.clientHeight / 3);
+    const entry = entries.find(e => !e.frame.hidden && e.frame.getBoundingClientRect().bottom > y) || entries[page - 1];
+    if (!entry) return null;
+    const frame = entry.frame.getBoundingClientRect();
+    return { number: entry.number, x: (x - frame.left) / frame.width, y: (y - frame.top) / frame.height, screenX: x - box.left, screenY: y - box.top };
+  }
+  function restorePoint(anchor) {
+    const entry = anchor && entries[anchor.number - 1];
+    if (!entry || entry.frame.hidden || mode === 'text') return;
+    const box = viewport.getBoundingClientRect(), frame = entry.frame.getBoundingClientRect();
+    viewport.scrollLeft += frame.left - box.left + anchor.x * frame.width - (anchor.screenX ?? viewport.clientWidth / 2);
+    viewport.scrollTop += frame.top - box.top + anchor.y * frame.height - (anchor.screenY ?? Math.min(140, viewport.clientHeight / 3));
+  }
+  function layout(keepPosition = true, anchor = keepPosition ? viewPoint() : null) {
     $('zoom').querySelector('[data-custom]')?.remove();
     if (![...$('zoom').options].some(option => option.value === zoom)) {
       const option = new Option(zoom === 'pixels' ? 'Actual pixels' : `${Math.round(Number(zoom) * 100)}%`, zoom); option.dataset.custom = 'true'; $('zoom').add(option);
@@ -91,8 +113,8 @@
       if (!entry.frame.hidden) widest = Math.max(widest, w * entry.scale);
     }
     $('pages').style.width = `${widest}px`;
-    if (keepPosition && active && mode === 'continuous') viewport.scrollTop = active.frame.offsetTop + relative;
-    controls();
+    if (keepPosition) restorePoint(anchor);
+    controls(); updateThumbnails();
   }
   const cached = entry => temporaryOcr[entry.number] || snapshot.state?.ocr?.[entry.number];
   const pageData = entry => cached(entry) || { text: entry.text || '', zones: entry.zones || [] };
@@ -144,7 +166,7 @@
     page = number;
     for (const entry of entries) { entry.canvas.removeAttribute('id'); entry.frame.removeAttribute('id'); }
     const entry = entries[page - 1]; entry.canvas.id = 'canvas'; entry.frame.id = 'paper';
-    controls(); updateText(); persist();
+    controls(); updateText(); updateThumbnails(true); persist();
     if (entry.rendered) status(`Page ${page} of ${total} · ${entry.width} × ${entry.height}`);
     else status(`Rendering page ${page}…`);
   }
@@ -180,7 +202,7 @@
           entry.canvas.width = pixels.width; entry.canvas.height = pixels.height;
           entry.canvas.getContext('2d').putImageData(pixels, 0, 0);
           entry.canvas.setAttribute('aria-label', `Page ${entry.number} of ${total}`); entry.rendered = true; entry.placeholder.hidden = true;
-          drawText(entry); drawMarks(entry);
+          drawText(entry); drawMarks(entry); cacheThumbnail(entry, entry.canvas);
           if (entry.number === page) { updateText(); status(`Page ${page} of ${total} · ${pixels.width} × ${pixels.height}`); maybeAutoOcr(entry); }
         } catch (error) {
           if (epoch !== generation) return;
@@ -188,15 +210,16 @@
           if (entry.number === page) status(error.message, true);
         }
       }
-    } finally { if (epoch === generation) rendering = false; }
+    } finally { if (epoch === generation) { rendering = false; void renderThumbnails(); } }
   }
   function go(number) {
     if (!ready || !Number.isFinite(number)) return controls();
     setActive(Math.max(1, Math.min(total, Math.trunc(number)))); layout(false);
     viewport.scrollTop = mode === 'continuous' ? entries[page - 1].frame.offsetTop : 0;
-    void render(); maybeAutoOcr(entries[page - 1]);
+    void render(); maybeAutoOcr(entries[page - 1]); persist();
   }
   viewport.addEventListener('scroll', () => {
+    clearTimeout(scrollSaveTimer); scrollSaveTimer = setTimeout(persist, 150);
     if (scrollFrame || !ready || mode !== 'continuous') return;
     scrollFrame = requestAnimationFrame(() => {
       scrollFrame = null;
@@ -206,7 +229,112 @@
       if (number !== page) { setActive(number); void render(); maybeAutoOcr(entries[page - 1]); }
     });
   });
-  function toggle(panel, button) { $(panel).hidden = !$(panel).hidden; $(button).setAttribute('aria-expanded', String(!$(panel).hidden)); persist(); layout(); }
+  function toggle(panel, button) {
+    const anchor = viewPoint(), opening = $(panel).hidden;
+    const others = panel === 'outlinePanel' ? ['thumbnails'] : panel === 'thumbnailsPanel' ? ['outline'] : panel === 'textPanel' ? ['notes'] : ['text'];
+    if (opening) for (const name of others) { $(name + 'Panel').hidden = true; $(name + 'Toggle').setAttribute('aria-expanded', 'false'); }
+    $(panel).hidden = !opening; $(button).setAttribute('aria-expanded', String(opening));
+    layout(true, anchor); persist();
+    if (panel === 'thumbnailsPanel' && opening) { updateThumbnails(true); void renderThumbnails(); }
+  }
+  function setTab(name, expand = true) {
+    activeTab = name;
+    for (const tab of document.querySelectorAll('[data-tab]')) { tab.setAttribute('aria-selected', String(tab.dataset.tab === name)); tab.tabIndex = tab.dataset.tab === name ? 0 : -1; }
+    for (const group of document.querySelectorAll('[data-tabs]')) group.hidden = !group.dataset.tabs.split(' ').includes(name);
+    $('ribbon').setAttribute('aria-labelledby', name + 'Tab');
+    if (expand) collapsed = false;
+    $('ribbon').hidden = collapsed;
+    $('ribbonToggle').setAttribute('aria-expanded', String(!collapsed)); $('ribbonToggle').textContent = collapsed ? '⌄' : '⌃';
+    $('ribbonToggle').setAttribute('aria-label', collapsed ? 'Expand tools' : 'Collapse tools');
+    persist();
+  }
+  function setReadingMode(value) {
+    readingMode = value; document.body.classList.toggle('readingMode', value); $('exitReadMode').hidden = !value;
+    viewport.focus();
+  }
+  function buildThumbnails() {
+    thumbnailObserver?.disconnect(); visibleThumbnails.clear(); thumbnailCache.clear(); $('thumbnailList').replaceChildren();
+    thumbnailObserver = new IntersectionObserver(changes => {
+      for (const change of changes) {
+        const number = Number(change.target.dataset.thumbnail);
+        if (change.isIntersecting) visibleThumbnails.add(number); else visibleThumbnails.delete(number);
+      }
+      void renderThumbnails();
+    }, { root: $('thumbnailList'), rootMargin: '100px' });
+    const fragment = document.createDocumentFragment();
+    for (const entry of entries) {
+      const item = document.createElement('div'); item.className = 'thumbnailItem'; item.setAttribute('role', 'listitem');
+      const button = document.createElement('button'); button.className = 'thumbnail'; button.dataset.thumbnail = entry.number;
+      button.setAttribute('aria-label', `Go to page ${entry.number}`); button.onclick = () => go(entry.number);
+      const paper = document.createElement('span'); paper.className = 'thumbnailPaper';
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 0;
+      const placeholder = document.createElement('span'); placeholder.className = 'thumbnailPlaceholder'; placeholder.textContent = entry.number;
+      const label = document.createElement('span'); label.textContent = entry.number;
+      paper.append(canvas, placeholder); button.append(paper, label); item.append(button); fragment.append(item);
+      Object.assign(entry, { thumbnail: button, thumbnailPaper: paper, thumbnailCanvas: canvas, thumbnailPlaceholder: placeholder });
+      thumbnailObserver.observe(button);
+    }
+    $('thumbnailList').append(fragment); updateThumbnails();
+  }
+  function updateThumbnails(follow = false) {
+    for (const entry of entries) {
+      if (!entry.thumbnail) continue;
+      entry.thumbnail.setAttribute('aria-current', entry.number === page ? 'page' : 'false');
+      const swapped = angle(entry) % 180 !== 0, width = swapped ? entry.height : entry.width, height = swapped ? entry.width : entry.height;
+      const scale = Math.min(124 / width, 164 / height);
+      entry.thumbnailPaper.style.width = `${width * scale}px`; entry.thumbnailPaper.style.height = `${height * scale}px`;
+      if (entry.thumbnailAngle !== undefined && entry.thumbnailAngle !== angle(entry)) {
+        entry.thumbnailCanvas.width = entry.thumbnailCanvas.height = 0; entry.thumbnailAngle = undefined;
+        entry.thumbnailPlaceholder.hidden = false; thumbnailCache.delete(entry.number);
+        if (entry.rendered) cacheThumbnail(entry, entry.canvas);
+      }
+    }
+    const selected = entries[page - 1]?.thumbnail;
+    if (follow && selected && !$('thumbnailsPanel').hidden) {
+      const box = selected.getBoundingClientRect(), list = $('thumbnailList').getBoundingClientRect();
+      if (box.top < list.top || box.bottom > list.bottom) $('thumbnailList').scrollTop += box.top - list.top - 12;
+    }
+    void renderThumbnails();
+  }
+  function cacheThumbnail(entry, source) {
+    if (!entry.thumbnailCanvas || !source.width || !source.height) return;
+    const swapped = angle(entry) % 180 !== 0, w = swapped ? source.height : source.width, h = swapped ? source.width : source.height;
+    const scale = Math.min(248 / w, 328 / h), canvas = entry.thumbnailCanvas;
+    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
+    const context = canvas.getContext('2d'); context.translate(canvas.width / 2, canvas.height / 2); context.rotate(angle(entry) * Math.PI / 180);
+    context.scale(scale, scale); context.drawImage(source, -source.width / 2, -source.height / 2);
+    entry.thumbnailAngle = angle(entry); entry.thumbnailPlaceholder.hidden = true;
+    thumbnailCache.delete(entry.number); thumbnailCache.set(entry.number, entry);
+    // Keep miniature previews bounded separately from full-resolution page canvases.
+    for (const [number, other] of thumbnailCache) {
+      if (thumbnailCache.size <= 80) break;
+      if (visibleThumbnails.has(number) || number === page) continue;
+      other.thumbnailCanvas.width = other.thumbnailCanvas.height = 0; other.thumbnailAngle = undefined; other.thumbnailPlaceholder.hidden = false;
+      thumbnailCache.delete(number);
+    }
+  }
+  async function renderThumbnails() {
+    if (thumbnailRendering || rendering || !ready || $('thumbnailsPanel').hidden || readingMode) return;
+    thumbnailRendering = true;
+    const epoch = generation, currentWorker = worker, signal = controller.signal;
+    try {
+      for (const number of visibleThumbnails) {
+        if (epoch !== generation || rendering || $('thumbnailsPanel').hidden) break;
+        const entry = entries[number - 1];
+        if (!entry || entry.thumbnailAngle !== undefined || entry.thumbnailError) continue;
+        try {
+          if (entry.rendered) { cacheThumbnail(entry, entry.canvas); continue; }
+          checkSize(entry);
+          const pixels = await task(currentWorker.doc.getPage(number).getImageData(false).run(), signal);
+          await task(currentWorker.doc.getPage(number).reset().run(), signal);
+          if (epoch !== generation) return;
+          const bitmap = await createImageBitmap(pixels);
+          if (epoch === generation) cacheThumbnail(entry, bitmap);
+          bitmap.close();
+        } catch { if (epoch === generation) { entry.thumbnailError = true; entry.thumbnailPlaceholder.textContent = 'Preview unavailable'; } }
+      }
+    } finally { if (epoch === generation) thumbnailRendering = false; }
+  }
   function outline(items) {
     $('outline').replaceChildren(); let count = 0;
     function list(entries, depth = 0) {
@@ -262,9 +390,10 @@
   function notes() {
     $('notesList').replaceChildren();
     const annotations = snapshot.state?.annotations || [];
+    $('noteCount').textContent = annotations.length; $('noteCount').hidden = !annotations.length;
     if (!annotations.length) { $('notesList').textContent = 'No annotations yet.'; return; }
     for (const annotation of [...annotations].sort((a, b) => a.page - b.page)) {
-      const card = document.createElement('div'); card.className = 'noteCard';
+      const card = document.createElement('div'); card.className = 'noteCard'; card.style.setProperty('--note-color', colors[annotation.color]);
       const heading = document.createElement('strong'); heading.textContent = `Page ${annotation.page} · ${annotation.type}`; card.append(heading);
       if (annotation.quote) { const quote = document.createElement('p'); quote.className = 'noteQuote'; quote.textContent = annotation.quote; card.append(quote); }
       if (annotation.comment) { const comment = document.createElement('p'); comment.textContent = annotation.comment; card.append(comment); }
@@ -319,14 +448,38 @@
     if (type === 'comment') editComment(groups[0]);
     else void (async () => { try { for (const annotation of groups) await save({ type: 'put', annotation }); } catch {} })();
   }
-  function toolChanged() { $('pages').classList.toggle('drawing', $('annotationTool').value !== 'select'); }
+  function toolChanged() {
+    const tool = $('annotationTool').value, hand = tool === 'hand' || spaceHeld;
+    $('pages').classList.toggle('drawing', !hand && ['highlight', 'underline', 'comment'].includes(tool));
+    viewport.classList.toggle('handMode', hand && mode !== 'text');
+    $('handTool').setAttribute('aria-pressed', String(tool === 'hand')); $('selectTool').setAttribute('aria-pressed', String(tool === 'select'));
+    for (const type of ['highlight', 'underline', 'comment']) $(type + 'Selection').setAttribute('aria-pressed', String(tool === type));
+    persist();
+  }
+  function setTool(tool) { $('annotationTool').value = tool; toolChanged(); }
+  viewport.addEventListener('pointerdown', event => {
+    if (!ready || mode === 'text' || !(spaceHeld || $('annotationTool').value === 'hand') || event.button !== 0 || event.target.closest('.annotationMark')) return;
+    event.preventDefault(); viewport.classList.add('panning'); viewport.setPointerCapture(event.pointerId);
+    const start = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+    const move = e => { viewport.scrollLeft = start.left - (e.clientX - start.x); viewport.scrollTop = start.top - (e.clientY - start.y); };
+    const clean = () => {
+      viewport.classList.remove('panning');
+      if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+      viewport.removeEventListener('pointermove', move); viewport.removeEventListener('pointerup', clean); viewport.removeEventListener('pointercancel', clean); persist();
+    };
+    viewport.addEventListener('pointermove', move); viewport.addEventListener('pointerup', clean); viewport.addEventListener('pointercancel', clean);
+  });
+  viewport.addEventListener('wheel', event => {
+    if ((!event.ctrlKey && !event.metaKey) || !ready || mode === 'text') return;
+    event.preventDefault(); changeZoom(Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .003), viewPoint(event.clientX, event.clientY));
+  }, { passive: false });
   function point(event, entry) {
     const box = entry.surface.getBoundingClientRect(); let x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
     [x, y] = angle(entry) === 90 ? [y, 1 - x] : angle(entry) === 180 ? [1 - x, 1 - y] : angle(entry) === 270 ? [1 - y, x] : [x, y];
     return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
   }
   function startDraw(event, entry) {
-    const type = $('annotationTool').value; if (type === 'select' || event.button !== 0 || !ready || !entry.rendered) return;
+    const type = $('annotationTool').value; if (spaceHeld || type === 'hand' || type === 'select' || event.button !== 0 || !ready || !entry.rendered) return;
     event.preventDefault(); const start = point(event, entry), preview = document.createElement('div'); preview.className = 'selectionPreview'; entry.surface.append(preview);
     entry.surface.setPointerCapture(event.pointerId);
     const rectangle = end => ({ x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) });
@@ -386,9 +539,12 @@
   }
   function maybeAutoOcr(entry) { if (entry && entry.text !== undefined && !entry.text.trim() && !cached(entry) && $('autoOcr').checked && !ocrBusy) void runOcr(false, true); }
   async function load() {
+    const resumePosition = ready ? viewPoint() : saved.position;
     const epoch = ++generation; stopSearch(); stopOcr(); controller?.abort(); worker?.terminate();
     for (const pending of requests.values()) { clearTimeout(pending.timer); pending.reject(new Error('Document reloaded.')); } requests.clear();
     controller = new AbortController(); const signal = controller.signal;
+    clearTimeout(scrollSaveTimer); if (scrollFrame) cancelAnimationFrame(scrollFrame); scrollFrame = null;
+    thumbnailObserver?.disconnect(); visibleThumbnails.clear(); thumbnailCache.clear(); $('thumbnailList').replaceChildren(); thumbnailRendering = false;
     ready = false; total = 0; entries = []; rendering = false; ocrBusy = false; temporaryOcr = {}; snapshot = {};
     $('pages').replaceChildren(); $('reader').hidden = true; $('welcome').hidden = false; $('welcome').textContent = 'Opening document…';
     $('results').replaceChildren(); $('searchStatus').textContent = ''; $('pageText').textContent = ''; outline([]); controls(); status('Loading…');
@@ -410,12 +566,15 @@
       if (epoch !== generation) return;
       total = count; entries = sizes.map((size, index) => makeEntry({ ...size, rotation: rotations[index] }, index));
       page = Math.max(1, Math.min(total, page)); ready = true; $('welcome').hidden = true;
-      outline(contents); layout(false); go(page); notes();
+      buildThumbnails(); outline(contents); layout(false); go(page); notes(); toolChanged();
+      if (resumePosition && resumePosition.number === page && Number.isFinite(resumePosition.x) && Number.isFinite(resumePosition.y)) {
+        restorePoint({ ...resumePosition, screenX: undefined, screenY: undefined }); persist();
+      }
     } catch (error) { if (epoch === generation) fail(error); }
   }
-  function changeZoom(factor) {
+  function changeZoom(factor, anchor = viewPoint()) {
     const entry = entries[page - 1]; if (!entry) return;
-    zoom = String(Math.round(Math.max(.1, Math.min(4, entry.scale * entry.dpi / 96 * factor)) * 100) / 100); layout(); persist();
+    zoom = String(Math.round(Math.max(.1, Math.min(4, entry.scale * entry.dpi / 96 * factor)) * 100) / 100); layout(true, anchor); persist();
   }
   function readingStyle() {
     const size = Math.max(14, Math.min(40, Number($('readerSize').value) || 20));
@@ -424,13 +583,27 @@
   $('prev').onclick = () => go(page - 1); $('next').onclick = () => go(page + 1); $('page').onchange = () => go(Number($('page').value));
   $('zoom').onchange = () => { zoom = $('zoom').value; layout(); persist(); }; $('zoomIn').onclick = () => changeZoom(1.25); $('zoomOut').onclick = () => changeZoom(.8);
   $('rotate').onclick = () => { rotation = (rotation + 90) % 360; layout(); persist(); };
-  $('viewMode').onchange = () => { mode = $('viewMode').value; go(page); };
-  $('viewOriginal').onclick = () => { mode = 'continuous'; go(page); };
-  $('openReader').onclick = () => { mode = 'text'; go(page); };
-  for (const name of ['text', 'outline', 'notes']) $(name + 'Toggle').onclick = () => toggle(name + 'Panel', name + 'Toggle');
+  $('viewMode').onchange = () => { mode = $('viewMode').value; go(page); toolChanged(); };
+  $('viewOriginal').onclick = () => { mode = 'continuous'; go(page); toolChanged(); };
+  $('openReader').onclick = () => { mode = 'text'; go(page); toolChanged(); };
+  for (const name of ['text', 'outline', 'notes', 'thumbnails']) $(name + 'Toggle').onclick = () => toggle(name + 'Panel', name + 'Toggle');
   $('reload').onclick = () => void load(); $('searchForm').onsubmit = search;
   $('cancelSearch').onclick = () => { stopSearch(); $('searchStatus').textContent = 'Search stopped.'; };
   $('annotationTool').onchange = toolChanged;
+  $('handTool').onclick = () => setTool('hand'); $('selectTool').onclick = () => setTool('select');
+  $('first').onclick = () => go(1); $('last').onclick = () => go(total);
+  for (const id of ['fitWidth', 'viewFitWidth']) $(id).onclick = () => { zoom = 'width'; layout(); persist(); };
+  for (const id of ['fitPage', 'viewFitPage']) $(id).onclick = () => { zoom = 'page'; layout(); persist(); };
+  for (const tab of document.querySelectorAll('[data-tab]')) tab.onclick = () => setTab(tab.dataset.tab);
+  document.querySelector('[role=tablist]').onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault(); const names = ['home', 'comment', 'view'];
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (names.indexOf(activeTab) + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
+    setTab(names[index]); $(names[index] + 'Tab').focus();
+  };
+  $('ribbonToggle').onclick = () => { collapsed = !collapsed; setTab(activeTab, false); };
+  $('readMode').onclick = () => setReadingMode(true); $('exitReadMode').onclick = () => setReadingMode(false);
+  for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => toggle(button.dataset.close + 'Panel', button.dataset.close + 'Toggle');
   $('snapToText').onchange = persist;
   for (const type of ['highlight', 'underline', 'comment']) { $(type + 'Selection').onmousedown = event => event.preventDefault(); $(type + 'Selection').onclick = () => selected(type); }
   $('contrast').oninput = () => { layout(); persist(); }; $('resetClarity').onclick = () => { $('contrast').value = 100; layout(); persist(); };
@@ -440,16 +613,26 @@
   $('ocrPage').onclick = () => void runOcr(); $('ocrAll').onclick = () => void runOcr(true); $('ocrCancel').onclick = () => { stopOcr(); $('ocrStatus').textContent = 'Stopping OCR…'; };
   document.addEventListener('keydown', event => {
     if ($('commentDialog').open) return;
-    if (event.ctrlKey || event.metaKey) { if (event.key.toLowerCase() === 'f') { event.preventDefault(); if ($('textPanel').hidden) toggle('textPanel', 'textToggle'); $('query').focus(); } return; }
+    if (event.key === 'Escape') { if (readingMode) setReadingMode(false); else { setTool('select'); getSelection()?.removeAllRanges(); } return; }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'F1') { event.preventDefault(); $('ribbonToggle').click(); return; }
+    if (event.ctrlKey || event.metaKey) { if (event.key.toLowerCase() === 'f') { event.preventDefault(); if (readingMode) setReadingMode(false); if ($('textPanel').hidden) toggle('textPanel', 'textToggle'); $('query').focus(); } return; }
     if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName) || event.altKey) return;
-    const actions = { ArrowLeft: () => go(page - 1), PageUp: () => go(page - 1), ArrowRight: () => go(page + 1), PageDown: () => go(page + 1), Home: () => go(1), End: () => go(total), '+': () => changeZoom(1.25), '=': () => changeZoom(1.25), '-': () => changeZoom(.8), '0': () => { zoom = 'page'; layout(); persist(); }, r: () => $('rotate').click(), t: () => $('textToggle').click() };
+    if (event.code === 'Space' && mode !== 'text') { event.preventDefault(); spaceHeld = true; toolChanged(); return; }
+    const pageScroll = direction => { if (mode === 'single') go(page + direction); else viewport.scrollTop += direction * viewport.clientHeight * .9; };
+    const actions = { h: () => setTool('hand'), v: () => setTool('select'), ArrowLeft: () => go(page - 1), PageUp: () => pageScroll(-1), ArrowRight: () => go(page + 1), PageDown: () => pageScroll(1), Home: () => go(1), End: () => go(total), '+': () => changeZoom(1.25), '=': () => changeZoom(1.25), '-': () => changeZoom(.8), '0': () => { zoom = 'page'; layout(); persist(); }, r: () => $('rotate').click(), t: () => $('textToggle').click() };
     if (actions[event.key]) { event.preventDefault(); actions[event.key](); }
   });
+  document.addEventListener('keyup', event => { if (event.code === 'Space') { spaceHeld = false; toolChanged(); } });
+  window.addEventListener('blur', () => { spaceHeld = false; toolChanged(); });
   new ResizeObserver(() => layout()).observe(viewport);
-  window.addEventListener('pagehide', () => { generation++; stopSearch(); stopOcr(); controller?.abort(); worker?.terminate(); });
+  window.addEventListener('pagehide', () => { persist(); generation++; clearTimeout(scrollSaveTimer); thumbnailObserver?.disconnect(); stopSearch(); stopOcr(); controller?.abort(); worker?.terminate(); });
   if (!['page', 'width', 'pixels'].includes(zoom) && !(Number(zoom) >= .1 && Number(zoom) <= 4)) zoom = 'page';
-  for (const name of ['text', 'outline', 'notes']) if (saved[name + 'Open']) { $(name + 'Panel').hidden = false; $(name + 'Toggle').setAttribute('aria-expanded', 'true'); }
+  for (const name of ['text', 'outline', 'notes', 'thumbnails']) if (saved[name + 'Open']) { $(name + 'Panel').hidden = false; $(name + 'Toggle').setAttribute('aria-expanded', 'true'); }
   if (Array.isArray(saved.languages)) for (const input of $('languages').querySelectorAll('input')) input.checked = saved.languages.includes(input.value);
+  if (!$('notesPanel').hidden && !$('textPanel').hidden) { $('textPanel').hidden = true; $('textToggle').setAttribute('aria-expanded', 'false'); }
+  if (!$('outlinePanel').hidden && !$('thumbnailsPanel').hidden) { $('thumbnailsPanel').hidden = true; $('thumbnailsToggle').setAttribute('aria-expanded', 'false'); }
+  if (['select', 'hand', 'highlight', 'underline', 'comment'].includes(saved.tool)) $('annotationTool').value = saved.tool;
+  setTab(activeTab, false); toolChanged();
   $('snapToText').checked = saved.snapToText !== false;
   $('autoOcr').checked = saved.autoOcr === true; $('contrast').value = saved.contrast || 100;
   if (['serif', 'sans-serif', 'monospace'].includes(saved.readerFont)) $('readerFont').value = saved.readerFont;

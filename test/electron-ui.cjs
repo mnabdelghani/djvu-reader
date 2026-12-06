@@ -57,6 +57,7 @@ const assert = require('node:assert/strict');
     await frame.locator('#commentInput').fill('English français العربية русский Deutsch'); await frame.locator('#commentSave').click();
     await expect(frame.locator('#commentDialog')).not.toBeVisible();
     await frame.locator('#notesToggle').click(); await frame.locator('#textToggle').click();
+    await frame.locator('#ocrOptions summary').click();
     await frame.locator('#ocrPage').click();
     await expect(frame.locator('#ocrStatus')).toContainText('OCR complete', { timeout: 180000 });
     sidecar = JSON.parse(await fs.readFile(path.join(books, 'book.annotations.json'), 'utf8'));
