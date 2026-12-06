@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- Lowered the eye, filled its interior white, and attached a black semicircular pupil to its front edge.
+- Enlarged the reading screen while retaining the purple palette, address bar, dJvu lettering, and Fermat equation.
+
 ## 0.2.6
 
 - Refined the icon with a purple background, thin yellow eye contours, a white eye arc with a black pupil, and a thin silver screen border.
