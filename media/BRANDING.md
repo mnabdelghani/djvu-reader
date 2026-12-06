@@ -1,21 +1,23 @@
-# Jve branding
+# jvu branding
 
-Name: **Jve**
+Name: **jvu**
 
 Tagline: **Read. Mark. Revisit.**
 
-Icon: `media/jve-icon.png`, a bright blue rounded frame around a white panel, a cyan header line, and a stylized blue eye looking toward an electronic screen. Edited from the previous icon using the built-in image_gen tool. Transparent corners work on light and dark backgrounds.
+Icon: `media/jvu-icon.png`, based on the user's hand-drawn eye-and-screen concept. A stylized eye with a centered pupil looks toward a tilted electronic page displaying "jvu" and xⁿ + yⁿ = zⁿ, n > 2. Created using the built-in image_gen tool.
 
-Palette: vivid blue `#1672E8`, white, and light cyan.
+Palette: cobalt blue `#2463DC`, deep teal `#087F8C`, golden amber `#F2B544`, coral `#EF806C`, and opaque white.
 
 Use the same icon in the extension listing, viewer header, and documentation. Package name, command IDs, configuration keys, and editor identifier stay unchanged for upgrade compatibility.
-
-Name check on December 5, 2026: the Visual Studio Marketplace public gallery search for `Jve`, filtered to Microsoft.VisualStudio.Code, returned two unrelated extensions and no extension with this name. This is a point-in-time search, not a reservation. JVE also appears in unrelated software names, including [JVEsuite](https://github.com/yegork78/JVEsuite).
 
 ## Edit prompt
 
 Use case: precise-object-edit.
-Asset type: finished app icon for Jve, a modern electronic DjVu reader.
-Input image: edit target, the attached rounded-square digital-page icon. Preserve the rounded-square silhouette, centered white rounded rectangular interior, clean thick geometric style, and transparent corners.
-Requested changes: Change the entire encircling outer frame from dark navy to a clear vivid medium blue (#1672E8), unmistakably blue rather than navy. Move the horizontal light-blue/cyan line to the TOP of the white interior, with generous white space below it. Remove the old dark text bars. In the white space BELOW the cyan line, draw a simple stylized caricature of a single BLUE EYE looking at a small electronic screen in front of it. The eye should be the dominant simple symbol: rounded almond-shaped medium-blue outline, blue iris and pupil shifted toward the screen on its right. Put a small upright blue-outlined screen to the right of the eye, facing the eye; its interior is white with one short cyan line. Make the gaze direction readable, without arrows, rays, facial features, or a whole person. Integrate this eye-and-screen motif harmoniously into the existing white panel. Remove the original tall cyan scrollbar so the screen has room.
-Style: professional minimal flat software logo, bold clean silhouettes readable at 32 pixels, consistent rounded strokes, balanced spacing. White, vivid medium blue, and light cyan palette. No navy, black, gradients, texture, shadows, realistic eyeball, book, text, letters, or watermark. One square PNG, transparent outside the rounded blue tile; keep the interior white opaque.
+Edit target: attached jvu app-icon concept derived from the user's sketch. Preserve its overall composition: rounded square border, a stylized side-profile eye in the lower left and clockwise-tilted portrait electronic reading screen at upper right. Preserve the pure opaque white background and clean vector-like style.
+
+Make THREE precise changes:
+1. Replace the screen's lowercase word "djvu" with exactly "jvu". Three letters only: j v u, lowercase. Replace the equation with exactly "xⁿ + yⁿ = zⁿ": every exponent is a small superscript lowercase n, NEVER a 2. Use clear elegant mathematical lettering and consistent baselines rotated with the page. Beneath the equation add the small qualifier "n > 2".
+2. Correct the eye: remove the large dark blue leaf/pupil stuck onto the right edge. Redraw the eye's sweeping side-profile eyelid outline so it encloses a generous white eye interior. Place a distinct oval iris in the VISUAL CENTER of this white interior, with a smaller dark pupil precisely centered inside the iris. Leave visible balanced white space around the iris on every side. The iris and pupil must be separate from and must NOT touch the eyelid, screen outline, or screen. The eye remains a simplified side-profile symbol following the sketch, not a realistic eye or a full face.
+3. Replace the monochromatic blue palette with a polished harmonious colorful palette: keep a clear cobalt blue rounded outer frame and screen outline (#2463DC); use deep teal (#087F8C) for the eye's elegant sweeping contours; warm golden amber (#F2B544) for the iris with a small dark teal pupil centered inside it; use coral (#EF806C) for the short header bar on the screen; use deep teal for "jvu" and the equation. Keep the screen and overall background pure white. Colors must be flat, intentional, and balanced, not rainbow decoration.
+
+Professional minimal software icon, crisp thick smooth curves, generous whitespace, clean typography. No gradients, shading, texture, shadows, transparency, paper ruling, physical book, watermark, or extra objects. Entire square canvas is fully opaque white. Return one finished icon.

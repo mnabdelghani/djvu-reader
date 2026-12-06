@@ -12,9 +12,9 @@ function viewerHtml({ source, asset, maxBytes, name }) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${e(source)} 'unsafe-inline'; img-src ${e(source)} blob: data:; connect-src 'none'; worker-src blob:;">
 <link rel="stylesheet" href="${e(asset('viewer.css'))}">
-<title>Jve</title></head>
+<title>jvu</title></head>
 <body data-max-bytes="${maxBytes}">
-<header><div class="brand"><img class="brandIcon" src="${e(asset('jve-icon.png'))}" width="28" height="28" alt=""><span>Jve</span><span id="filename" title="${e(name)}">${e(name)}</span></div>
+<header><div class="brand"><img class="brandIcon" src="${e(asset('jvu-icon.png'))}" width="28" height="28" alt=""><span>jvu</span><span id="filename" title="${e(name)}">${e(name)}</span></div>
 <div class="toolbar" role="toolbar" aria-label="Document controls">
 <button id="outlineToggle" title="Bookmarks" aria-label="Toggle bookmarks" aria-expanded="false">☰</button>
 <button id="prev" title="Previous page (Left arrow)" aria-label="Previous page" disabled>‹</button>

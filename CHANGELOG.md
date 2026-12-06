@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+- Renamed to **jvu**.
+- New icon based on the hand-drawn eye-and-screen concept, with cobalt, teal, amber, and coral accents, a centered pupil, and the Fermat equation xⁿ + yⁿ = zⁿ (n > 2).
+- Preserved extension identity, settings, and annotation compatibility.
+
 ## 0.2.4
 
 - Renamed to **Jve** with a bright blue frame, cyan header line, and a blue eye looking at a screen.

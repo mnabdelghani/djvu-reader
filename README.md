@@ -1,6 +1,6 @@
-<img src="media/jve-icon.png" alt="Jve icon" width="96" height="96">
+<img src="media/jvu-icon.png" alt="jvu icon" width="96" height="96">
 
-# Jve
+# jvu
 
 **Read. Mark. Revisit.**
 
@@ -8,7 +8,7 @@ Read and annotate `.djvu` and `.djv` documents in Visual Studio Code on Windows 
 The decoder, OCR engine, and five OCR languages are included. No external viewer,
 native tools, language downloads, or online OCR service are needed.
 
-Previously named **DjVu Reader**, **DjVu Atlas**, and **DjVu Lens**. The extension identifier remains `local-preview.djvu-reader`,
+Previously named **DjVu Reader**, **DjVu Atlas**, **DjVu Lens**, and **Jve**. The extension identifier remains `local-preview.djvu-reader`,
 so installing this update replaces the earlier version and keeps its settings and annotations.
 
 ## Install and open
@@ -17,8 +17,8 @@ Download the VSIX from [GitHub Releases](https://github.com/mnabdelghani/djvu-re
 In VS Code, run **Extensions: Install from VSIX…** in the Command Palette and select it.
 The same package works on Windows and Linux; installing it does not require a Marketplace account.
 
-Click a DjVu file in Explorer, or run **Jve: Open Document**.
-If another editor opens, right-click the tab and choose **Reopen Editor With → Jve**.
+Click a DjVu file in Explorer, or run **jvu: Open Document**.
+If another editor opens, right-click the tab and choose **Reopen Editor With → jvu**.
 Uppercase file extensions are supported.
 
 ## Scroll and read
