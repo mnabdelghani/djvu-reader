@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6
+
+- Refined the icon with a purple background, thin yellow eye contours, a white eye arc with a black pupil, and a thin silver screen border.
+- Added the orange address bar labeled djvu.infinity.reader and black dJvu lettering with a prominent J, while retaining the Fermat equation.
+- Matched the extension listing banner to the purple icon palette.
+
 ## 0.2.5
 
 - Renamed to **jvu**.

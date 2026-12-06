@@ -1,23 +1,26 @@
 # jvu branding
 
-Name: **jvu**
+App name: **jvu**
 
 Tagline: **Read. Mark. Revisit.**
 
-Icon: `media/jvu-icon.png`, based on the user's hand-drawn eye-and-screen concept. A stylized eye with a centered pupil looks toward a tilted electronic page displaying "jvu" and xⁿ + yⁿ = zⁿ, n > 2. Created using the built-in image_gen tool.
+Icon: `media/jvu-icon.png`, based on the user's hand-drawn eye-and-screen concept. A thin yellow eye contour and white forward arc with a black pupil face a tilted white screen with a silver edge. The orange address bar reads "djvu.infinity.reader"; the black dJvu title emphasizes the uppercase J and uses smaller surrounding letters. The screen retains xⁿ + yⁿ = zⁿ, n > 2.
 
-Palette: cobalt blue `#2463DC`, deep teal `#087F8C`, golden amber `#F2B544`, coral `#EF806C`, and opaque white.
+Palette: purple `#7143AC`, yellow `#F8D64A`, silver `#C6C8CD`, orange `#F29A38`, white, and black. The purple background extends to every edge with no outer frame.
 
-Use the same icon in the extension listing, viewer header, and documentation. Package name, command IDs, configuration keys, and editor identifier stay unchanged for upgrade compatibility.
+The address is decorative icon text supplied by the user, not a configured web service or link. Use the same icon in the extension listing, viewer header, and documentation. Package name, command IDs, configuration keys, and editor identifier stay unchanged for upgrade compatibility.
+
+Created with the built-in image_gen tool.
 
 ## Edit prompt
 
 Use case: precise-object-edit.
-Edit target: attached jvu app-icon concept derived from the user's sketch. Preserve its overall composition: rounded square border, a stylized side-profile eye in the lower left and clockwise-tilted portrait electronic reading screen at upper right. Preserve the pure opaque white background and clean vector-like style.
+Edit target: the supplied icon. Preserve the distinctive overall arrangement based on the user's sketch: a stylized eye in side profile at lower left looking toward a portrait electronic screen tilted clockwise at upper right. Implement the following exact design specification:
 
-Make THREE precise changes:
-1. Replace the screen's lowercase word "djvu" with exactly "jvu". Three letters only: j v u, lowercase. Replace the equation with exactly "xⁿ + yⁿ = zⁿ": every exponent is a small superscript lowercase n, NEVER a 2. Use clear elegant mathematical lettering and consistent baselines rotated with the page. Beneath the equation add the small qualifier "n > 2".
-2. Correct the eye: remove the large dark blue leaf/pupil stuck onto the right edge. Redraw the eye's sweeping side-profile eyelid outline so it encloses a generous white eye interior. Place a distinct oval iris in the VISUAL CENTER of this white interior, with a smaller dark pupil precisely centered inside the iris. Leave visible balanced white space around the iris on every side. The iris and pupil must be separate from and must NOT touch the eyelid, screen outline, or screen. The eye remains a simplified side-profile symbol following the sketch, not a realistic eye or a full face.
-3. Replace the monochromatic blue palette with a polished harmonious colorful palette: keep a clear cobalt blue rounded outer frame and screen outline (#2463DC); use deep teal (#087F8C) for the eye's elegant sweeping contours; warm golden amber (#F2B544) for the iris with a small dark teal pupil centered inside it; use coral (#EF806C) for the short header bar on the screen; use deep teal for "jvu" and the equation. Keep the screen and overall background pure white. Colors must be flat, intentional, and balanced, not rainbow decoration.
-
-Professional minimal software icon, crisp thick smooth curves, generous whitespace, clean typography. No gradients, shading, texture, shadows, transparency, paper ruling, physical book, watermark, or extra objects. Entire square canvas is fully opaque white. Return one finished icon.
+BACKGROUND: Replace the entire white canvas with a rich solid purple #7143AC, edge to edge. REMOVE the outer rounded-square blue frame completely. There must be NO blue anywhere.
+SCREEN: Keep its tilt and rounded rectangular shape, but make its border THIN SILVER #C6C8CD, roughly one third of the old blue border thickness. Keep the screen surface PURE WHITE, opaque, flat, and clean.
+HEADER BAR: The bar near the top of the screen is ORANGE #F29A38. Make it wide enough to contain the exact text "djvu.infinity.reader" in BLACK, with comfortable padding, all lowercase. Treat this as a visual address label only. Align text with the tilted screen and bar. Spell every character correctly, including the two periods.
+MAIN SCREEN TITLE: Replace "jvu" with "dJvu" in BLACK. The initial d is lowercase and small; J is uppercase and noticeably larger/taller; the final v and u use medium-sized small-cap styling, smaller than J. Keep the four-character identity d-J-v-u, with an especially prominent capital J.
+MATH: Preserve "xⁿ + yⁿ = zⁿ" and "n > 2" below it. Render all math and all screen text in BLACK. All three exponents are superscript lowercase n, not 2.
+EYE: Replace the thick teal eye contours with MUCH THINNER elegant YELLOW #F8D64A contours, roughly one third of their previous thickness, preserving the sweeping side-view silhouette. Remove the amber iris and teal pupil. The curved forward arch of the eye, the convex arc closest to the screen, is WHITE and clearly visible against purple. Place a small BLACK pupil at the middle of the screen-facing EDGE of that white arc, appearing as a small dark oval embedded into the white arc, like an eye seen from the side. Keep enough white surrounding the black pupil to make it visible against purple. The remaining eye interior is purple so the thin yellow outline and white curved arch read clearly. No central amber disk.
+STYLE: crisp restrained flat professional software icon, consistent precise curves, thin but readable strokes, no shadows, gradients, shine, texture, glow, blue, extra decoration or watermark. Entire canvas opaque. One square finished icon.
