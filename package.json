@@ -2,7 +2,7 @@
   "name": "djvu-reader",
   "displayName": "jvu",
   "description": "Read and annotate DjVu documents: continuous scrolling, highlights, comments, and offline OCR in five languages.",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "publisher": "local-preview",
   "license": "GPL-3.0-or-later",
   "engines": {

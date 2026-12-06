@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8
+
+- Refined the eye into a balanced rounded shape with a centered black pupil and thin yellow outline.
+- Reduced the uppercase J to balance the dJvu title while preserving the screen, palette, address text, and equation.
+
 ## 0.2.7
 
 - Lowered the eye, filled its interior white, and attached a black semicircular pupil to its front edge.
