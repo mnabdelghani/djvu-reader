@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.9
+
+- Restored the second original icon: the dark blue reading panel with cyan highlight and scroll indicator.
+- Retained the app name jvu and matched the extension listing banner to the selected design.
+
 ## 0.2.8
 
 - Refined the eye into a balanced rounded shape with a centered black pupil and thin yellow outline.
